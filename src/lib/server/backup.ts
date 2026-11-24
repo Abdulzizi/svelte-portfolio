@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { db } from './db';
 import { projects, posts, storyChapters, siteSettings, messages } from './db/schema';
 import { sanitizeBody } from './sanitize';
@@ -105,6 +106,17 @@ export async function buildExport() {
 		messages: m,
 		siteSettings: ss
 	};
+}
+
+export const MAX_DECODED_BYTES = 50 * 1024 * 1024;
+
+export function gzipExport(data: unknown): Buffer {
+	return gzipSync(JSON.stringify(data));
+}
+
+export function decodeBackupFile(bytes: Uint8Array, maxOutputLength = MAX_DECODED_BYTES): string {
+	const gz = bytes[0] === 0x1f && bytes[1] === 0x8b;
+	return (gz ? gunzipSync(bytes, { maxOutputLength }) : Buffer.from(bytes)).toString('utf8');
 }
 
 export function parseBackup(raw: string): { ok: true; data: { [K in BackupSection]: z.output<(typeof sections)[K]>[] } } | { ok: false; error: string } {

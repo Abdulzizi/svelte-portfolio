@@ -3,11 +3,22 @@ import { and, count, eq, gte, lt, sql } from 'drizzle-orm';
 import { db } from './db';
 import { rateLimits } from './db/schema';
 
+function subnetKey(addr: string): string {
+	const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(addr);
+	if (mapped) return mapped[1];
+	if (!addr.includes(':')) return addr;
+	const [head, tail] = addr.split('::');
+	const front = head ? head.split(':') : [];
+	const back = tail ? tail.split(':') : [];
+	const groups = tail === undefined ? front : [...front, ...Array(Math.max(0, 8 - front.length - back.length)).fill('0'), ...back];
+	return groups.slice(0, 4).map((g) => g.toLowerCase().replace(/^0+(?=.)/, '')).join(':');
+}
+
 export function clientKey(event: Pick<RequestEvent, 'getClientAddress' | 'request'>): string {
 	const forwarded = event.request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-	if (forwarded) return forwarded;
+	if (forwarded) return subnetKey(forwarded);
 	try {
-		return event.getClientAddress();
+		return subnetKey(event.getClientAddress());
 	} catch {
 		return 'unknown';
 	}

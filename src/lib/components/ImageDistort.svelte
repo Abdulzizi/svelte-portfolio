@@ -90,6 +90,11 @@
 	}
 
 	$effect(() => {
+		src;
+		useGenerated = false;
+	});
+
+	$effect(() => {
 		if (!generated && (!src || useGenerated)) generated = makeTexture();
 	});
 

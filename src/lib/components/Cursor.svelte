@@ -54,7 +54,7 @@
 			x += (tx - x) * 0.2;
 			y += (ty - y) * 0.2;
 			el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-			raf = requestAnimationFrame(frame);
+			raf = Math.abs(tx - x) < 0.05 && Math.abs(ty - y) < 0.05 ? 0 : requestAnimationFrame(frame);
 		};
 		const start = () => {
 			if (!raf) raf = requestAnimationFrame(frame);
@@ -83,6 +83,7 @@
 			seen = false;
 			pressed = false;
 			label = '';
+			first = true;
 			stop();
 		};
 		const down = (e: PointerEvent) => {

@@ -48,6 +48,13 @@ async function resolve(path: string): Promise<{ title: string; sub: string } | n
 export const GET: RequestHandler = async ({ url }) => {
 	try {
 		const path = url.searchParams.get('path');
+		const params = [...url.searchParams];
+		if (path && (params.length !== 1 || params[0][0] !== 'path')) {
+			return new Response(null, {
+				status: 301,
+				headers: { location: `/og?path=${encodeURIComponent(path)}`, 'cache-control': 'public, max-age=300' }
+			});
+		}
 		const dynamic = !!path && (path.startsWith('/blog/') || path.startsWith('/work/'));
 
 		if (!path || (!dynamic && !Object.hasOwn(STATIC, path))) {

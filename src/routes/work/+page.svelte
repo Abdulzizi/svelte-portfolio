@@ -146,9 +146,9 @@ import { reveal } from '$lib/actions/reveal';
 			</div>
 		{/if}
 		{#if activeTab === 'projects' && hasFeatured && hasRest && !data.loadError}
-			<div class="switch font-mono" role="tablist" aria-label="Work sections">
-				<button type="button" role="tab" aria-selected={plane === 0} class="switch-btn" class:on={plane === 0} onclick={() => switchPlane(0)}>Featured</button>
-				<button type="button" role="tab" aria-selected={plane === 1} class="switch-btn" class:on={plane === 1} onclick={() => switchPlane(1)}>The rest</button>
+			<div class="switch font-mono" role="group" aria-label="Work sections">
+				<button type="button" aria-pressed={plane === 0} class="switch-btn" class:on={plane === 0} onclick={() => switchPlane(0)}>Featured</button>
+				<button type="button" aria-pressed={plane === 1} class="switch-btn" class:on={plane === 1} onclick={() => switchPlane(1)}>The rest</button>
 			</div>
 		{/if}
 		</div>

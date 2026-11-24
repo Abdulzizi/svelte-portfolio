@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { parseBackup, restoreMerge } from '$lib/server/backup';
+import { decodeBackupFile, parseBackup, restoreMerge } from '$lib/server/backup';
 import type { Actions, PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -20,12 +20,21 @@ export const actions: Actions = {
 		const file = form.get('file');
 		if (!(file instanceof File) || file.size === 0) return fail(400, { error: 'Choose a backup file.' });
 		if (file.size > MAX_BYTES) return fail(400, { error: 'File is larger than 4MB.' });
-		const parsed = parseBackup(await file.text());
+		let raw: string;
+		try {
+			raw = decodeBackupFile(new Uint8Array(await file.arrayBuffer()));
+		} catch {
+			return fail(400, { error: 'File is not valid JSON/gzip or is too large to unpack.' });
+		}
+		const parsed = parseBackup(raw);
 		if (!parsed.ok) return fail(400, { error: parsed.error });
 		try {
 			return { counts: await restoreMerge(parsed.data) };
-		} catch {
-			return fail(500, { error: 'Restore failed. No changes were applied.' });
+		} catch (e) {
+			console.error('restore failed', e);
+			const { constraint, code } = e as { constraint?: string; code?: string };
+			const detail = constraint ? ` Constraint: ${constraint}.` : code === '23505' ? ' Duplicate key.' : '';
+			return fail(500, { error: `Restore failed. No changes were applied.${detail}` });
 		}
 	}
 };

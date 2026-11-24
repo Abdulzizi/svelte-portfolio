@@ -124,25 +124,25 @@
 
 <div class="editor">
 	<div class="toolbar font-mono" role="toolbar" aria-label="Text formatting">
-		<button type="button" class:on={active.bold} onclick={() => cmd((c) => c.toggleBold())}>
+		<button type="button" class:on={active.bold} aria-pressed={active.bold} aria-label="Bold" onclick={() => cmd((c) => c.toggleBold())}>
 			B
 		</button>
-		<button type="button" class:on={active.italic} onclick={() => cmd((c) => c.toggleItalic())}>
+		<button type="button" class:on={active.italic} aria-pressed={active.italic} aria-label="Italic" onclick={() => cmd((c) => c.toggleItalic())}>
 			I
 		</button>
-		<button type="button" class:on={active.h2} onclick={() => cmd((c) => c.toggleHeading({ level: 2 }))}>
+		<button type="button" class:on={active.h2} aria-pressed={active.h2} onclick={() => cmd((c) => c.toggleHeading({ level: 2 }))}>
 			H2
 		</button>
-		<button type="button" class:on={active.h3} onclick={() => cmd((c) => c.toggleHeading({ level: 3 }))}>
+		<button type="button" class:on={active.h3} aria-pressed={active.h3} onclick={() => cmd((c) => c.toggleHeading({ level: 3 }))}>
 			H3
 		</button>
-		<button type="button" class:on={active.bulletList} onclick={() => cmd((c) => c.toggleBulletList())}>
+		<button type="button" class:on={active.bulletList} aria-pressed={active.bulletList} onclick={() => cmd((c) => c.toggleBulletList())}>
 			UL
 		</button>
-		<button type="button" class:on={active.orderedList} onclick={() => cmd((c) => c.toggleOrderedList())}>
+		<button type="button" class:on={active.orderedList} aria-pressed={active.orderedList} onclick={() => cmd((c) => c.toggleOrderedList())}>
 			OL
 		</button>
-		<button type="button" class:on={active.link} onclick={toggleLink}>LINK</button>
+		<button type="button" class:on={active.link} aria-pressed={active.link} onclick={toggleLink}>LINK</button>
 		<button type="button" disabled={uploading} onclick={() => fileInput.click()}>
 			{uploading ? 'Uploading…' : 'Image'}
 		</button>
@@ -180,13 +180,16 @@
 		border-bottom: 1px solid var(--line);
 	}
 	.toolbar button {
-		font-size: 0.625rem;
+		font-size: 0.75rem;
 		letter-spacing: 0.15em;
 		text-transform: uppercase;
 		color: var(--ink-dim);
 		background: transparent;
 		border: 1px solid var(--line);
 		padding: 0.25rem 0.5rem;
+		min-height: 2.75rem;
+		display: inline-flex;
+		align-items: center;
 		cursor: pointer;
 		transition: color 0.2s ease, border-color 0.2s ease;
 	}

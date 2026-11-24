@@ -10,13 +10,13 @@
 	let { data }: { data: PageData } = $props();
 
 	const post = $derived(data.post);
-	const ogImage = $derived(data.ogImage);
 
 	let article = $state<HTMLElement>();
 	let bar = $state<HTMLElement>();
 	let progress = $state(false);
 
 	$effect(() => {
+		void post.slug;
 		let alive = true;
 		let kill = () => {};
 		loadGsap().then(async (m) => {
@@ -48,49 +48,45 @@
 <svelte:head>
 	<title>{post.title} | Abdul Jawad Azizi</title>
 	<meta name="description" content={post.excerpt} />
-	<meta property="og:title" content={post.title} />
-	<meta property="og:description" content={post.excerpt} />
-	<meta property="og:type" content="article" />
-	{#if ogImage}
-		<meta property="og:image" content={ogImage} />
-	{/if}
 	{#if data.draft}
 		<meta name="robots" content="noindex" />
 	{/if}
 </svelte:head>
 
-{#if progress}
-	<div class="progress" bind:this={bar} aria-hidden="true"></div>
-{/if}
+{#key post.slug}
+	{#if progress}
+		<div class="progress" bind:this={bar} aria-hidden="true"></div>
+	{/if}
 
-<main id="main-content" class="page text-[var(--ink)]">
-	<a href="/blog" class="back font-hand font-extrabold">Back</a>
+	<main id="main-content" class="page text-[var(--ink)]">
+		<a href="/blog" class="back font-hand font-extrabold">Back</a>
 
-	<article class="wrap" bind:this={article}>
-		{#if data.draft}
-			<div class="draft font-mono">Draft preview: not published</div>
-		{/if}
-		<header class="masthead">
-			<span class="date font-mono">{fmtDate(post.publishedAt ?? post.createdAt)}</span>
-			<span class="date font-mono">{data.minutes} min read</span>
-			<h1 class="headline font-hand font-extrabold" style="view-transition-name: post-{post.slug}">{post.title}</h1>
-			{#if post.coverImage}
-				<img class="cover" data-reveal use:reveal src={post.coverImage} alt={`${post.title} cover`} width="1200" height="630" />
+		<article class="wrap" bind:this={article}>
+			{#if data.draft}
+				<div class="draft font-mono">Draft preview: not published</div>
 			{/if}
-		</header>
+			<header class="masthead">
+				<span class="date font-mono">{fmtDate(post.publishedAt ?? post.createdAt)}</span>
+				<span class="date font-mono">{data.minutes} min read</span>
+				<h1 class="headline font-hand font-extrabold" style="view-transition-name: post-{post.slug}">{post.title}</h1>
+				{#if post.coverImage}
+					<img class="cover" data-reveal use:reveal src={post.coverImage} alt={`${post.title} cover`} width="1200" height="630" />
+				{/if}
+			</header>
 
-		<ReaderControls target={article} />
+			<ReaderControls target={article} />
 
-		<div class="body" data-reveal-children use:reveal>
-			{#if post.body}
-				<!-- Sanitized server-side on save AND again on output (+page.server.ts). -->
-				{@html post.body}
-			{:else}
-				<p class="lead">{post.excerpt}</p>
-			{/if}
-		</div>
-	</article>
-</main>
+			<div class="body" data-reveal-children use:reveal>
+				{#if post.body}
+					<!-- Sanitized server-side on save AND again on output (+page.server.ts). -->
+					{@html post.body}
+				{:else}
+					<p class="lead">{post.excerpt}</p>
+				{/if}
+			</div>
+		</article>
+	</main>
+{/key}
 
 <style>
 	/* Mirror /work wrapper: uniform gutters clear the marquee frame; safe-area only ADDS. */

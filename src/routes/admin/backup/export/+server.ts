@@ -1,16 +1,15 @@
 import { json } from '@sveltejs/kit';
-import { buildExport } from '$lib/server/backup';
+import { buildExport, gzipExport } from '$lib/server/backup';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
 
 export const GET: RequestHandler = async ({ locals }) => {
 	if (!locals.admin) return json({ error: 'Unauthorized' }, { status: 401 });
-	const body = JSON.stringify(await buildExport(), null, 2);
-	return new Response(body, {
+	return new Response(new Uint8Array(gzipExport(await buildExport())), {
 		headers: {
-			'Content-Type': 'application/json',
-			'Content-Disposition': `attachment; filename="site-backup-${new Date().toISOString().slice(0, 10)}.json"`,
+			'Content-Type': 'application/gzip',
+			'Content-Disposition': `attachment; filename="site-backup-${new Date().toISOString().slice(0, 10)}.json.gz"`,
 			'Cache-Control': 'no-store'
 		}
 	});

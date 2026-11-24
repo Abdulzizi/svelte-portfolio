@@ -32,8 +32,8 @@
   --line: rgba(35, 40, 31, 0.12);
   --accent: #2e7d46;
   --accent-soft: rgba(46, 125, 70, 0.12);
-  --danger: #dc2626;
-  --danger-soft: rgba(220, 38, 38, 0.12);
+  --danger: #b91c1c;
+  --danger-soft: rgba(185, 28, 28, 0.12);
 }
 
 html {

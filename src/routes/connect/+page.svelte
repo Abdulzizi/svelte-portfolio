@@ -80,8 +80,8 @@
 	<div class="wrap">
 		<h1 class="title font-hand font-extrabold">Connect</h1>
 
-		<button type="button" use:magnetic class="mail font-hand font-extrabold" onclick={copyEmail} aria-label="Copy email address {s.email}">
-			{copied ? 'Copied' : s.email}
+		<button type="button" use:magnetic class="mail font-hand font-extrabold" onclick={copyEmail}>
+			<span class="sr-only">Copy email address: </span>{copied ? 'Copied' : s.email}
 		</button>
 		<p class="sr-only" role="status" aria-live="polite">{copied ? 'Email copied to clipboard' : ''}</p>
 		<a class="alt" href="mailto:{s.email}">or open in mail app</a>

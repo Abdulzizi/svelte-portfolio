@@ -18,14 +18,18 @@
 
 		let rects: DOMRect[] = [];
 		let dirty = true;
+		let last = 0;
+		let idle = 0;
 		const range = document.createRange();
 		const mark = () => {
 			dirty = true;
 		};
 		markDirty = mark;
 		const read = () => {
-			if (!dirty) return rects;
+			const now = performance.now();
+			if (!dirty || now - last < 100) return rects;
 			dirty = false;
+			last = now;
 			rects = [...document.querySelectorAll('main h1, main h2, main h3, main p, main label, main button, main a, main li')].flatMap((el) => {
 				range.selectNodeContents(el);
 				return [...range.getClientRects()];
@@ -35,7 +39,12 @@
 
 		const ink = () => getComputedStyle(document.documentElement).getPropertyValue('--ink-dim').trim();
 
-		import('asciify-engine/field').then(({ isGlyphFieldSupported, mountGlyphField }) => {
+		const later = (fn: () => void) => {
+			if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(fn, { timeout: 600 });
+			else idle = setTimeout(fn, 150) as unknown as number;
+		};
+
+		later(() => import('asciify-engine/field').then(({ isGlyphFieldSupported, mountGlyphField }) => {
 			if (dead || !isGlyphFieldSupported()) return;
 			field = mountGlyphField(canvas, {
 				scene: 'flow',
@@ -62,10 +71,12 @@
 				attributes: true,
 				attributeFilter: ['data-theme', 'data-motion']
 			});
-		});
+		}));
 
 		return () => {
 			dead = true;
+			if (typeof cancelIdleCallback === 'function') cancelIdleCallback(idle);
+			clearTimeout(idle);
 			mo?.disconnect();
 			ro?.disconnect();
 			removeEventListener('scroll', mark, { capture: true });

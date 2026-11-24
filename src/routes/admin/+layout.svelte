@@ -100,7 +100,10 @@
 		color: var(--ink-dim);
 		background: none;
 		border: none;
-		padding: 0;
+		padding: 0 0.5rem;
+		min-height: 2.75rem;
+		display: inline-flex;
+		align-items: center;
 		cursor: pointer;
 		transition: color 0.2s ease;
 	}

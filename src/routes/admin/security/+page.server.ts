@@ -1,4 +1,6 @@
+import { env } from '$env/dynamic/private';
 import { fail } from '@sveltejs/kit';
+import { verifyAdmin } from '$lib/server/auth';
 import { checkRateLimit, clientKey } from '$lib/server/rate-limit';
 import {
 	acceptedStep,
@@ -33,8 +35,19 @@ async function guarded(event: Parameters<Actions[string]>[0]) {
 	return { res: null };
 }
 
+async function passwordOk(password: string) {
+	return verifyAdmin(env.ADMIN_EMAIL ?? '', password);
+}
+
 export const actions: Actions = {
-	start: async () => {
+	start: async (event) => {
+		const form = await event.request.formData();
+		if (!(await checkRateLimit(`totp:${clientKey(event)}`, 5, 15 * 60_000))) {
+			return fail(429, { error: 'Too many attempts, try again later' });
+		}
+		if (!(await passwordOk(String(form.get('password') ?? '')))) {
+			return fail(400, { error: 'Incorrect password' });
+		}
 		const secret = generateSecret();
 		return { setup: { secret, qr: await qrDataUrl(secret) } };
 	},
@@ -45,6 +58,9 @@ export const actions: Actions = {
 		const currentCode = String(form.get('currentCode') ?? '').trim();
 		if (!(await checkRateLimit(`totp:${clientKey(event)}`, 5, 15 * 60_000))) {
 			return fail(429, { error: 'Too many attempts, try again later' });
+		}
+		if (!(await passwordOk(String(form.get('password') ?? '')))) {
+			return fail(400, { error: 'Incorrect password', setup: secret ? { secret, qr: await qrDataUrl(secret) } : undefined });
 		}
 		const current = await getTotp();
 		if (current.error) {

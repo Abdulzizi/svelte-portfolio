@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Cookies } from '@sveltejs/kit';
 import { eq, lt } from 'drizzle-orm';
 import { verify } from '@node-rs/argon2';
@@ -24,9 +24,10 @@ export async function verifyAdmin(email: string, password: string): Promise<bool
 	if (!adminEmail || !adminHash) return false;
 	// verify() does the constant-time compare on the password; email is a plain
 	// equality check (not secret).
-	if (email !== adminEmail) return false;
+	const digest = (s: string) => createHash('sha256').update(s.trim().toLowerCase()).digest();
+	const emailOk = timingSafeEqual(digest(email), digest(adminEmail));
 	try {
-		return await verify(adminHash, password);
+		return (await verify(adminHash, password)) && emailOk;
 	} catch {
 		return false;
 	}

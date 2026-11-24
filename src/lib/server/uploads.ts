@@ -56,7 +56,8 @@ export async function saveImage(file: File): Promise<string> {
 	const res = await fetch(objectUrl(filename), {
 		method: 'POST',
 		headers: { ...authHeader(), 'Content-Type': mime },
-		body: bytes
+		body: bytes,
+		signal: AbortSignal.timeout(5000)
 	});
 	if (!res.ok) throw new Error(`Image upload failed (${res.status}).`);
 
@@ -73,7 +74,12 @@ export async function deleteImage(path: string | null): Promise<void> {
 	const name = basename(path); // strips any traversal segments
 	if (!name || name === '.' || name === '..') return;
 	try {
-		await fetch(objectUrl(name), { method: 'DELETE', headers: authHeader() });
+		const res = await fetch(objectUrl(name), {
+			method: 'DELETE',
+			headers: authHeader(),
+			signal: AbortSignal.timeout(5000)
+		});
+		if (!res.ok && res.status !== 404) console.error('image delete failed', res.status, name);
 	} catch {
 		// missing / already gone — ignore
 	}
@@ -121,7 +127,7 @@ export function cvPublicUrl(): string {
 
 export async function cvInfo(): Promise<{ size: number | null; updated: string | null } | null> {
 	try {
-		const res = await fetch(cvPublicUrl(), { method: 'HEAD', cache: 'no-store' });
+		const res = await fetch(cvPublicUrl(), { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(5000) });
 		if (!res.ok) return null;
 		const len = Number(res.headers.get('content-length'));
 		return { size: len > 0 ? len : null, updated: res.headers.get('last-modified') };
@@ -138,7 +144,8 @@ export async function saveCv(file: File): Promise<void> {
 	const res = await fetch(objectUrl(CV_OBJECT), {
 		method: 'POST',
 		headers: { ...authHeader(), 'Content-Type': 'application/pdf', 'x-upsert': 'true' },
-		body: bytes
+		body: bytes,
+		signal: AbortSignal.timeout(5000)
 	});
 	if (!res.ok) throw new Error(`CV upload failed (${res.status}).`);
 }

@@ -239,7 +239,7 @@
 	}
 	.rail ol { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
 	.rail button {
-		display: block; padding: 0.25rem 0.75rem 0.25rem 0.5rem; background: var(--bg);
+		display: flex; align-items: center; min-height: 2.75rem; padding: 0.25rem 0.75rem 0.25rem 0.5rem; background: var(--bg);
 		font-size: 0.75rem; letter-spacing: 0.15em; color: var(--ink-dim); cursor: pointer;
 		transition: color 0.2s ease;
 	}

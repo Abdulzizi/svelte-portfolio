@@ -36,7 +36,7 @@ globalThis.__testDb = {
 	})
 };
 
-const { checkRateLimit } = await import('../src/lib/server/rate-limit.ts');
+const { checkRateLimit, clientKey } = await import('../src/lib/server/rate-limit.ts');
 
 test('advisory lock is taken before the count and the insert', async () => {
 	order.length = 0;
@@ -64,4 +64,25 @@ test('max calls pass and the next call is denied without inserting', async () =>
 	assert.equal(inserts.length, 3);
 	assert.deepEqual(order.slice(-2), ['lock', 'count']);
 	assert.equal(order.filter((k) => k === 'delete').length, 3);
+});
+
+const key = (ip) => clientKey({ request: new Request('http://x', { headers: { 'x-forwarded-for': ip } }), getClientAddress: () => ip });
+
+test('addresses in the same IPv6 /64 share a key', () => {
+	assert.equal(key('2001:db8:1:2:aaaa::1'), key('2001:db8:1:2:bbbb:cccc:dddd:eeee'));
+	assert.notEqual(key('2001:db8:1:2::1'), key('2001:db8:1:3::1'));
+});
+
+test('compressed IPv6 expands before slicing', () => {
+	assert.equal(key('2001:db8::1'), key('2001:db8:0:0:0:0:0:1'));
+	assert.equal(key('2001:db8::1'), '2001:db8:0:0');
+	assert.equal(key('::1'), '0:0:0:0');
+});
+
+test('IPv4 is unchanged', () => {
+	assert.equal(key('203.0.113.7'), '203.0.113.7');
+});
+
+test('IPv4-mapped IPv6 is keyed as IPv4', () => {
+	assert.equal(key('::ffff:203.0.113.7'), '203.0.113.7');
 });

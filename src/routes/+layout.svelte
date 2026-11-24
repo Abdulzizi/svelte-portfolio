@@ -18,8 +18,10 @@
 
 	onMount(() => motionPref.init());
 
+	const isAdmin = $derived(page.url.pathname.startsWith('/admin'));
+
 	$effect(() => {
-		if (motionPref.off || page.url.pathname.startsWith('/admin')) return;
+		if (motionPref.off || isAdmin) return;
 		return startSmoothScroll();
 	});
 
@@ -54,13 +56,15 @@
 </script>
 
 <div class="relative">
-	{#if !page.url.pathname.startsWith('/admin')}
-		<AsciiBackdrop />
+	{#if !isAdmin}
+		{#if page.route.id !== '/blog/[slug]'}
+			<AsciiBackdrop />
+		{/if}
+		<Marquee axis="x" position="top" />
+		<Marquee axis="x" position="bottom" />
+		<Marquee axis="y" position="left" />
+		<Marquee axis="y" position="right" />
 	{/if}
-	<Marquee axis="x" position="top" />
-	<Marquee axis="x" position="bottom" />
-	<Marquee axis="y" position="left" />
-	<Marquee axis="y" position="right" />
 	<a class="skip-link" href="#main-content">Skip to content</a>
 	{@render children()}
 	<ThemeToggle />

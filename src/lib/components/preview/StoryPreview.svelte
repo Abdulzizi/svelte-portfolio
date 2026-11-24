@@ -37,7 +37,7 @@
 	}
 	.tag {
 		margin: 0;
-		font-size: 0.625rem;
+		font-size: 0.75rem;
 		letter-spacing: 0.2em;
 		text-transform: uppercase;
 		color: var(--ink-dim);

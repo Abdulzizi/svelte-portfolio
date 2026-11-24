@@ -56,7 +56,7 @@
 		gap: 0.25rem;
 	}
 	.lbl {
-		font-size: 0.625rem;
+		font-size: 0.75rem;
 		letter-spacing: 0.2em;
 		text-transform: uppercase;
 		color: var(--ink-dim);
@@ -70,7 +70,7 @@
 		font: inherit;
 	}
 	.err {
-		font-size: 0.6875rem;
+		font-size: 0.75rem;
 		color: var(--danger);
 	}
 	.ok {
@@ -79,13 +79,16 @@
 		margin-bottom: 1rem;
 	}
 	.save {
-		font-size: 0.6875rem;
+		font-size: 0.75rem;
 		letter-spacing: 0.15em;
 		text-transform: uppercase;
 		color: var(--ink-dim);
 		background: none;
 		border: none;
-		padding: 0;
+		padding: 0 0.5rem;
+		min-height: 2.75rem;
+		display: inline-flex;
+		align-items: center;
 		cursor: pointer;
 		transition: color 0.2s ease;
 	}

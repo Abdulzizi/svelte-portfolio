@@ -47,7 +47,7 @@
 	>
 		<label class="field">
 			<span class="lbl font-mono">Backup file</span>
-			<input type="file" name="file" accept="application/json,.json" required />
+			<input type="file" name="file" accept="application/json,application/gzip,.json,.gz" required />
 		</label>
 		<label class="field">
 			<span class="lbl font-mono">Mode</span>

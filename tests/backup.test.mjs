@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { parseBackup } from '../src/lib/server/backup.ts';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { decodeBackupFile, gzipExport, parseBackup } from '../src/lib/server/backup.ts';
 import { LIMITS } from '../src/lib/validation.ts';
 
 const ISO = '2024-03-01T10:00:00.000+01:00';
@@ -133,4 +134,23 @@ test('rejects messages: null instead of treating it as absent', () => {
 	const r = parse({ messages: null });
 	assert.equal(r.ok, false);
 	assert.match(r.error, /Section "messages" must be an array/);
+});
+
+test('gzip round-trip decodes and parses; plain JSON passes through', () => {
+	const raw = JSON.stringify(backup);
+	const gz = gzipSync(raw);
+	assert.equal(gz[0], 0x1f);
+	assert.equal(decodeBackupFile(gz), raw);
+	assert.equal(decodeBackupFile(Buffer.from(raw)), raw);
+	assert.equal(parseBackup(decodeBackupFile(gz)).ok, true);
+});
+
+test('gzip output over the limit is rejected', () => {
+	const gz = gzipSync('x'.repeat(10_000));
+	assert.throws(() => decodeBackupFile(gz, 100));
+});
+
+test('gzipExport output is gzip of the JSON', () => {
+	const out = gzipExport(backup);
+	assert.deepEqual(JSON.parse(gunzipSync(out).toString()), backup);
 });
