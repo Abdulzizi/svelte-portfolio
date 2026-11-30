@@ -1,6 +1,6 @@
 import { env } from '$env/dynamic/private';
-import { fail } from '@sveltejs/kit';
-import { verifyAdmin } from '$lib/server/auth';
+import { fail, redirect } from '@sveltejs/kit';
+import { destroyOtherSessions, verifyAdmin } from '$lib/server/auth';
 import { checkRateLimit, clientKey } from '$lib/server/rate-limit';
 import {
 	acceptedStep,
@@ -16,12 +16,18 @@ import {
 } from '$lib/server/totp';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async () => {
+export const prerender = false;
+
+const BASE32_RE = /^[A-Z2-7]{16,64}$/;
+
+export const load: PageServerLoad = async ({ locals }) => {
+	if (!locals.admin) throw redirect(303, '/admin/login');
 	const { enabled, error } = await getTotp();
 	return { enabled, secretError: error, encryptionConfigured: encryptionConfigured() };
 };
 
 async function guarded(event: Parameters<Actions[string]>[0]) {
+	if (!event.locals.admin) throw redirect(303, '/admin/login');
 	const form = await event.request.formData();
 	if (!(await checkRateLimit(`totp:${clientKey(event)}`, 5, 15 * 60_000))) {
 		return { res: fail(429, { error: 'Too many attempts, try again later' }) };
@@ -41,6 +47,7 @@ async function passwordOk(password: string) {
 
 export const actions: Actions = {
 	start: async (event) => {
+		if (!event.locals.admin) throw redirect(303, '/admin/login');
 		const form = await event.request.formData();
 		if (!(await checkRateLimit(`totp:${clientKey(event)}`, 5, 15 * 60_000))) {
 			return fail(429, { error: 'Too many attempts, try again later' });
@@ -52,6 +59,7 @@ export const actions: Actions = {
 		return { setup: { secret, qr: await qrDataUrl(secret) } };
 	},
 	enable: async (event) => {
+		if (!event.locals.admin) throw redirect(303, '/admin/login');
 		const form = await event.request.formData();
 		const secret = String(form.get('secret') ?? '');
 		const code = String(form.get('code') ?? '').trim();
@@ -59,15 +67,15 @@ export const actions: Actions = {
 		if (!(await checkRateLimit(`totp:${clientKey(event)}`, 5, 15 * 60_000))) {
 			return fail(429, { error: 'Too many attempts, try again later' });
 		}
+		if (!BASE32_RE.test(secret)) {
+			return fail(400, { error: 'Invalid setup state. Start again.' });
+		}
 		if (!(await passwordOk(String(form.get('password') ?? '')))) {
-			return fail(400, { error: 'Incorrect password', setup: secret ? { secret, qr: await qrDataUrl(secret) } : undefined });
+			return fail(400, { error: 'Incorrect password', setup: { secret, qr: await qrDataUrl(secret) } });
 		}
 		const current = await getTotp();
 		if (current.error) {
 			return fail(500, { error: 'Stored 2FA secret cannot be decrypted. Check TOTP_ENCRYPTION_KEY.' });
-		}
-		if (!secret) {
-			return fail(400, { error: 'Invalid code', setup: { secret, qr: await qrDataUrl(generateSecret()) } });
 		}
 		const newStep = acceptedStep(secret, code);
 		if (newStep === null) {
@@ -82,24 +90,32 @@ export const actions: Actions = {
 			if (!fresh) {
 				return fail(400, {
 					error: 'Invalid current code',
-					setup: { secret, qr: await qrDataUrl(secret || generateSecret()) }
+					setup: { secret, qr: await qrDataUrl(secret) }
 				});
 			}
 		}
 		const step = current.enabled ? Math.max(newStep, current.lastStep ?? newStep) : newStep;
 		const codes = await enableTotp(secret, step);
+		if (event.locals.sessionId) await destroyOtherSessions(event.locals.sessionId);
 		return { done: 'Two-factor authentication enabled.', codes };
 	},
 	disable: async (event) => {
 		const { res } = await guarded(event);
 		if (res) return res;
 		await disableTotp();
+		if (event.locals.sessionId) await destroyOtherSessions(event.locals.sessionId);
 		return { done: 'Two-factor authentication disabled.' };
 	},
 	regenerate: async (event) => {
 		const { res } = await guarded(event);
 		if (res) return res;
 		const codes = await regenerateRecoveryCodes();
+		if (event.locals.sessionId) await destroyOtherSessions(event.locals.sessionId);
 		return { done: 'New recovery codes generated. Old codes no longer work.', codes };
+	},
+	revokeSessions: async ({ locals }) => {
+		if (!locals.admin) throw redirect(303, '/admin/login');
+		if (locals.sessionId) await destroyOtherSessions(locals.sessionId);
+		return { done: 'Signed out all other devices.' };
 	}
 };

@@ -18,6 +18,9 @@ export const actions: Actions = {
 		if (!(await checkRateLimit(`login:${clientKey(event)}`, 5, 15 * 60_000))) {
 			return fail(429, { error: 'Too many attempts, try again later', email: '' });
 		}
+		if (!(await checkRateLimit('login:global', 25, 15 * 60_000))) {
+			return fail(429, { error: 'Too many attempts, try again later', email: '' });
+		}
 		const parsed = loginSchema.safeParse(Object.fromEntries(form));
 		if (!parsed.success) {
 			const email = typeof form.get('email') === 'string' ? (form.get('email') as string) : '';
@@ -33,7 +36,8 @@ export const actions: Actions = {
 		let totp: Awaited<ReturnType<typeof getTotp>> = { enabled: false, secret: null, error: false, lastStep: null };
 		try {
 			totp = await getTotp();
-		} catch {
+		} catch (e) {
+			console.error('login: getTotp failed', e instanceof Error ? e.message : 'unknown');
 			return fail(500, { error: 'Sign in unavailable, try again later', email });
 		}
 		if (totp.error) {

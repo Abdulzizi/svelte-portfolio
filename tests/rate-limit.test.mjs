@@ -85,3 +85,23 @@ test('IPv4 is unchanged', () => {
 test('IPv4-mapped IPv6 is keyed as IPv4', () => {
 	assert.equal(key('::ffff:203.0.113.7'), '203.0.113.7');
 });
+
+test('x-vercel-forwarded-for overrides spoofed x-forwarded-for', () => {
+	const k = clientKey({
+		request: new Request('http://x', {
+			headers: { 'x-vercel-forwarded-for': '198.51.100.2', 'x-forwarded-for': '10.0.0.1' }
+		}),
+		getClientAddress: () => '10.0.0.1'
+	});
+	assert.equal(k, '198.51.100.2');
+});
+
+test('x-real-ip overrides x-forwarded-for when x-vercel-forwarded-for is absent', () => {
+	const k = clientKey({
+		request: new Request('http://x', {
+			headers: { 'x-real-ip': '198.51.100.9', 'x-forwarded-for': '10.0.0.1' }
+		}),
+		getClientAddress: () => '10.0.0.1'
+	});
+	assert.equal(k, '198.51.100.9');
+});

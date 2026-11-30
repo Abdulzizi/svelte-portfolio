@@ -94,6 +94,11 @@
 				<p class="font-mono text-sm break-all">{setup.secret}</p>
 				<form method="POST" action="?/enable" use:enhance={run('enable')} class="flex flex-col gap-3">
 					<input type="hidden" name="secret" value={setup.secret} />
+					<Field id="enable-password" label="Password">
+						{#snippet children()}
+							<input id="enable-password" name="password" type="password" autocomplete="current-password" required aria-invalid={bad('enable')} aria-describedby={errId('enable')} />
+						{/snippet}
+					</Field>
 					<Field id="currentCode" label="Current 6-digit code">
 						{#snippet children()}
 							<input id="currentCode" name="currentCode" autocomplete="one-time-code" maxlength="11" required aria-invalid={bad('enable')} aria-describedby={errId('enable')} />
@@ -142,6 +147,11 @@
 		<p class="font-mono text-sm break-all">{setup.secret}</p>
 		<form method="POST" action="?/enable" use:enhance={run('enable')} class="flex flex-col gap-3">
 			<input type="hidden" name="secret" value={setup.secret} />
+			<Field id="enable-password" label="Password">
+				{#snippet children()}
+					<input id="enable-password" name="password" type="password" autocomplete="current-password" required aria-invalid={bad('enable')} aria-describedby={errId('enable')} />
+				{/snippet}
+			</Field>
 			<Field id="code" label="Confirm with 6-digit code">
 				{#snippet children()}
 					<input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required aria-invalid={bad('enable')} aria-describedby={errId('enable')} />
@@ -161,6 +171,11 @@
 			{@render failure('start')}
 		</form>
 	{/if}
+
+	<form method="POST" action="?/revokeSessions" use:enhance={run('revoke')} class="flex flex-col gap-3">
+		{@render failure('revoke')}
+		<button class="btn font-hand font-extrabold" disabled={busy === 'revoke'}>Sign out other devices</button>
+	</form>
 </section>
 
 <style>

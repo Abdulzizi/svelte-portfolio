@@ -23,7 +23,7 @@ globalThis.__testDb = {
 	update: () => chain('update')
 };
 
-const { validateSession, setSessionCookie } = await import('../src/lib/server/auth.ts');
+const { validateSession, setSessionCookie, destroyOtherSessions } = await import('../src/lib/server/auth.ts');
 const reset = (expiresAt) => {
 	calls.length = 0;
 	wheres.length = 0;
@@ -77,4 +77,14 @@ test('cookie keeps the raw id and is httpOnly, secure, lax', () => {
 	assert.equal(set[2].secure, true);
 	assert.equal(set[2].sameSite, 'lax');
 	assert.equal(set[2].expires, expires);
+});
+
+test('destroyOtherSessions deletes all sessions except the given sha256 hash', async () => {
+	reset();
+	await destroyOtherSessions('s1');
+	assert.ok(calls.some(([k]) => k === 'delete'));
+	assert.equal(wheres.length, 1);
+	const { sql, params } = new PgDialect().sqlToQuery(wheres[0]);
+	assert.match(sql, /!=|<>/);
+	assert.deepEqual(params, [createHash('sha256').update('s1').digest('hex')]);
 });

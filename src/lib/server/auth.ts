@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Cookies } from '@sveltejs/kit';
-import { eq, lt } from 'drizzle-orm';
+import { eq, lt, ne } from 'drizzle-orm';
 import { verify } from '@node-rs/argon2';
 import { env } from '$env/dynamic/private';
 import { dev } from '$app/environment';
@@ -84,4 +84,8 @@ export function setSessionCookie(cookies: Cookies, id: string, expiresAt: Date):
 
 export async function destroySession(id: string): Promise<void> {
 	await db.delete(sessions).where(eq(sessions.id, hashId(id)));
+}
+
+export async function destroyOtherSessions(keepId: string): Promise<void> {
+	await db.delete(sessions).where(ne(sessions.id, hashId(keepId)));
 }

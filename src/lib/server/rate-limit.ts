@@ -15,8 +15,12 @@ function subnetKey(addr: string): string {
 }
 
 export function clientKey(event: Pick<RequestEvent, 'getClientAddress' | 'request'>): string {
-	const forwarded = event.request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-	if (forwarded) return subnetKey(forwarded);
+	const h = event.request.headers;
+	const ip =
+		h.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
+		h.get('x-real-ip')?.trim() ||
+		h.get('x-forwarded-for')?.split(',')[0]?.trim();
+	if (ip) return subnetKey(ip);
 	try {
 		return subnetKey(event.getClientAddress());
 	} catch {
