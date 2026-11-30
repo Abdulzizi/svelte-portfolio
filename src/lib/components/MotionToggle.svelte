@@ -5,11 +5,11 @@
 
 <button
 	type="button"
-	class="toggle font-mono"
+	class="chrome-toggle font-mono"
 	data-chrome
 	use:magnetic
 	onclick={() => motionPref.toggle()}
-	aria-label={motionPref.off ? 'Turn motion on' : 'Reduce motion'}
+	aria-label="Reduce motion"
 	aria-pressed={motionPref.off}
 >
 	{#if motionPref.off}
@@ -24,27 +24,5 @@
 </button>
 
 <style>
-	.toggle {
-		position: fixed; z-index: 40;
-		right: calc(max(2.25rem, env(safe-area-inset-right)) + 3.5rem);
-		bottom: max(2.25rem, env(safe-area-inset-bottom));
-		display: flex; align-items: center; justify-content: center;
-		width: 2.75rem; height: 2.75rem;
-		border: 1px solid var(--line); background: var(--bg); color: var(--ink);
-		transition: color 0.2s ease, border-color 0.2s ease, opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-		view-transition-name: motion-toggle;
-	}
-	.toggle:hover { color: var(--accent); border-color: var(--accent); }
-	.toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-	@media (min-width: 1024px) and (min-height: 640px) {
-		.toggle {
-			right: calc(max(2.75rem, env(safe-area-inset-right)) + 3.5rem);
-			bottom: max(2.75rem, env(safe-area-inset-bottom));
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.toggle { transition: none; }
-	}
+	.chrome-toggle { --toggle-offset: 3.5rem; view-transition-name: motion-toggle; }
 </style>

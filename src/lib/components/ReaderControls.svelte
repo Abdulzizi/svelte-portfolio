@@ -62,10 +62,13 @@
 	});
 
 	function onkeydown(e: KeyboardEvent) {
-		if (e.metaKey || e.ctrlKey || e.altKey) return;
+		if (e.metaKey || e.ctrlKey) return;
 		const el = e.target as HTMLElement | null;
 		if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
-		if (e.key === 'z' || e.key === 'Z') zen = !zen;
+		if (e.altKey && e.code === 'KeyZ') {
+			e.preventDefault();
+			zen = !zen;
+		}
 		else if (e.key === 'Escape' && zen) zen = false;
 	}
 </script>
@@ -73,9 +76,7 @@
 <svelte:window {onkeydown} />
 
 <div class="reader font-mono">
-	<button type="button" class="opt zen" aria-pressed={zen} onclick={() => (zen = !zen)}>
-		{zen ? 'Exit zen' : 'Zen'}
-	</button>
+	<button type="button" class="opt zen" aria-pressed={zen} aria-keyshortcuts="Alt+Z" title="Alt+Z" onclick={() => (zen = !zen)}>Zen</button>
 	{#each groups as g (g.key)}
 		<div class="group" role="group" aria-label={g.label}>
 			<span class="label">{g.label}</span>

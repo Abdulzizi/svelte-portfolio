@@ -7,9 +7,9 @@ import { dev } from '$app/environment';
 import { db } from './db';
 import { sessions, type Session } from './db/schema';
 
-// Server-only. Never import into client code.
-
 export const SESSION_COOKIE = 'aj_session';
+
+const hashId = (id: string) => createHash('sha256').update(id).digest('hex');
 
 const DEFAULT_TTL_DAYS = 7;
 
@@ -40,7 +40,7 @@ const TTL_DAYS = (() => {
 
 /** Delete all expired session rows. Cheap opportunistic sweep (one query) to keep
  * the table bounded; called from createSession on login. */
-export async function sweepExpiredSessions(): Promise<void> {
+async function sweepExpiredSessions(): Promise<void> {
 	await db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
 }
 
@@ -49,7 +49,7 @@ export async function createSession(): Promise<{ id: string; expiresAt: Date }> 
 	await sweepExpiredSessions();
 	const id = randomBytes(32).toString('hex');
 	const expiresAt = new Date(Date.now() + TTL_DAYS * 86_400_000);
-	await db.insert(sessions).values({ id, expiresAt });
+	await db.insert(sessions).values({ id: hashId(id), expiresAt });
 	return { id, expiresAt };
 }
 
@@ -57,7 +57,8 @@ export async function createSession(): Promise<{ id: string; expiresAt: Date }> 
 export async function validateSession(
 	id: string
 ): Promise<(Session & { renewed: boolean }) | null> {
-	const [row] = await db.select().from(sessions).where(eq(sessions.id, id)).limit(1);
+	const hashed = hashId(id);
+	const [row] = await db.select().from(sessions).where(eq(sessions.id, hashed)).limit(1);
 	if (!row) return null;
 	if (row.expiresAt.getTime() <= Date.now()) {
 		await destroySession(id);
@@ -65,10 +66,10 @@ export async function validateSession(
 	}
 	if (row.expiresAt.getTime() - Date.now() < (TTL_DAYS * 86_400_000) / 2) {
 		const expiresAt = new Date(Date.now() + TTL_DAYS * 86_400_000);
-		await db.update(sessions).set({ expiresAt }).where(eq(sessions.id, id));
-		return { ...row, expiresAt, renewed: true };
+		await db.update(sessions).set({ expiresAt }).where(eq(sessions.id, hashed));
+		return { ...row, id, expiresAt, renewed: true };
 	}
-	return { ...row, renewed: false };
+	return { ...row, id, renewed: false };
 }
 
 export function setSessionCookie(cookies: Cookies, id: string, expiresAt: Date): void {
@@ -82,5 +83,5 @@ export function setSessionCookie(cookies: Cookies, id: string, expiresAt: Date):
 }
 
 export async function destroySession(id: string): Promise<void> {
-	await db.delete(sessions).where(eq(sessions.id, id));
+	await db.delete(sessions).where(eq(sessions.id, hashId(id)));
 }

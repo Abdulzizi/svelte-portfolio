@@ -1,11 +1,19 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import type { SubmitFunction } from '@sveltejs/kit';
+	import ConfirmDelete from '$lib/components/admin/ConfirmDelete.svelte';
+	import { actionError } from '$lib/components/admin/enhance';
 	import { fmtDate } from '$lib/date';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
-	let arming = $state<string | null>(null);
+	let err = $state('');
+
+	const run: SubmitFunction = () => async ({ result, update }) => {
+		err = actionError(result);
+		await update();
+	};
 
 	const tabs = [
 		['inbox', 'Inbox'],
@@ -19,10 +27,11 @@
 
 	function reply(m: PageData['messages'][number]) {
 		const quoted = m.body
+			.slice(0, 1500)
 			.split('\n')
 			.map((l) => `> ${l}`)
 			.join('\n');
-		const body = `\n\nOn ${fmtDate(m.createdAt)}, ${m.name} wrote:\n${quoted}`;
+		const body = `\n\nOn ${new Date(m.createdAt).toISOString().slice(0, 10)}, ${m.name} wrote:\n${quoted}`;
 		return `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: your message')}&body=${encodeURIComponent(body)}`;
 	}
 </script>
@@ -53,11 +62,13 @@
 		{/each}
 	</nav>
 	{#if data.view === 'inbox' && data.messages.some((m) => !m.read)}
-		<form method="POST" action="?/markAllRead" use:enhance>
+		<form method="POST" action="?/markAllRead" use:enhance={run}>
 			<button type="submit" class="act font-mono">Mark all read</button>
 		</form>
 	{/if}
 </div>
+
+{#if err}<p class="err font-mono" role="alert">{err}</p>{/if}
 
 {#if data.messages.length === 0}
 	<p class="empty font-mono">No messages here.</p>
@@ -68,7 +79,7 @@
 				<div class="top">
 					<span class="who">
 						{#if !m.read}
-							<span class="dot" aria-label="Unread" title="Unread"></span>
+							<span class="dot"></span><span class="sr-only">Unread</span>
 						{/if}
 						<span class="name" class:unread={!m.read}>{m.name}</span>
 					</span>
@@ -78,49 +89,28 @@
 				<p class="body">{m.body}</p>
 				<div class="actions">
 					<a href={reply(m)} class="act font-mono">Reply</a>
-					<form method="POST" action="?/toggleRead" use:enhance>
+					<form method="POST" action="?/toggleRead" use:enhance={run}>
 						<input type="hidden" name="id" value={m.id} />
 						<input type="hidden" name="read" value={String(m.read)} />
 						<button type="submit" class="act font-mono">
 							{m.read ? 'Mark unread' : 'Mark read'}
 						</button>
 					</form>
-					<form method="POST" action="?/toggleArchived" use:enhance>
+					<form method="POST" action="?/toggleArchived" use:enhance={run}>
 						<input type="hidden" name="id" value={m.id} />
 						<input type="hidden" name="archived" value={String(m.archived)} />
 						<button type="submit" class="act font-mono">
 							{m.archived ? 'Unarchive' : 'Archive'}
 						</button>
 					</form>
-					<form method="POST" action="?/toggleSpam" use:enhance>
+					<form method="POST" action="?/toggleSpam" use:enhance={run}>
 						<input type="hidden" name="id" value={m.id} />
 						<input type="hidden" name="spam" value={String(m.spam)} />
 						<button type="submit" class="act font-mono">
 							{m.spam ? 'Not spam' : 'Mark spam'}
 						</button>
 					</form>
-					<form
-						method="POST"
-						action="?/delete"
-						use:enhance={() => {
-							return async ({ update }) => {
-								arming = null;
-								await update();
-							};
-						}}
-					>
-						<input type="hidden" name="id" value={m.id} />
-						{#if arming === m.id}
-							<button type="submit" class="act danger font-mono">Confirm</button>
-							<button type="button" class="act font-mono" onclick={() => (arming = null)}>
-								Cancel
-							</button>
-						{:else}
-							<button type="button" class="act font-mono" onclick={() => (arming = m.id)}>
-								Delete
-							</button>
-						{/if}
-					</form>
+					<ConfirmDelete name={`message from ${m.name}`} id={m.id} onerror={(msg) => (err = msg)} />
 				</div>
 			</li>
 		{/each}
@@ -143,9 +133,6 @@
 {/if}
 
 <style>
-	.head {
-		margin-bottom: 2rem;
-	}
 	.bar {
 		display: flex;
 		flex-wrap: wrap;
@@ -177,17 +164,6 @@
 		color: var(--accent);
 		margin-left: 0.25rem;
 	}
-	.empty {
-		font-size: 0.8125rem;
-		letter-spacing: 0.1em;
-		color: var(--ink-dim);
-	}
-	.rows {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		border-top: 1px solid var(--line);
-	}
 	.more {
 		display: flex;
 		flex-wrap: wrap;
@@ -196,9 +172,8 @@
 	}
 	.row {
 		padding: 1rem 0.25rem;
-		border-bottom: 1px solid var(--line);
 		display: grid;
-		gap: 0.75rem;
+		align-items: stretch;
 	}
 	.top {
 		display: flex;
@@ -217,13 +192,6 @@
 	.name.unread {
 		font-weight: 800;
 	}
-	.dot {
-		width: 0.6rem;
-		height: 0.6rem;
-		border-radius: 50%;
-		background: var(--accent);
-		display: inline-block;
-	}
 	.meta {
 		font-size: 0.6875rem;
 		letter-spacing: 0.1em;
@@ -240,36 +208,6 @@
 		color: var(--ink);
 	}
 	.actions {
-		display: flex;
-		flex-wrap: wrap;
 		gap: 0.75rem 1rem;
-	}
-	.actions form {
-		display: inline-flex;
-		gap: 0.75rem;
-	}
-	.act {
-		font-size: 0.75rem;
-		letter-spacing: 0.15em;
-		text-transform: uppercase;
-		color: var(--ink-dim);
-		background: none;
-		border: none;
-		padding: 0 0.5rem;
-		min-height: 2.75rem;
-		display: inline-flex;
-		align-items: center;
-		cursor: pointer;
-		transition: color 0.2s ease;
-	}
-	.act:hover {
-		color: var(--ink);
-	}
-	.act.danger {
-		color: var(--danger);
-	}
-	:where(a, button, input):focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 </style>

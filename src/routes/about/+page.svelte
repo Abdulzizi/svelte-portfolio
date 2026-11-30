@@ -5,8 +5,7 @@
 	import { loadGsap } from '$lib/motion';
 	import { motionOff, motionPref } from '$lib/motion-pref.svelte';
 	import { useWide } from '$lib/wide.svelte';
-	import { loadTicker, ticker } from '$lib/ticker.svelte';
-	import { jakartaTime } from '$lib/date';
+	import { startClock, ticker } from '$lib/ticker.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -21,22 +20,10 @@
 	let progress = $state(0);
 	let triggers: { start: number }[] = [];
 
-	let time = $state('--:--');
+	const time = $derived(ticker.time);
 	const commit = $derived(ticker.github);
 
-	function tick() {
-		time = jakartaTime();
-	}
-
-	onMount(() => {
-		tick();
-		loadTicker();
-		const id = setInterval(() => {
-			tick();
-			loadTicker();
-		}, 60_000);
-		return () => clearInterval(id);
-	});
+	onMount(() => startClock());
 
 	$effect(() => {
 		const count = chapters.length;
@@ -105,7 +92,7 @@
 
 <svelte:head>
 	<title>About | Abdul Jawad Azizi</title>
-	<meta name="description" content="Abdul Jawad Azizi, full-stack engineer in Jakarta. What he builds, where he ships, and the stack he works in." />
+	<meta name="description" content="I am Abdul Jawad Azizi, a full stack developer in Jakarta. What I build, where I ship, and the stack I work in." />
 </svelte:head>
 
 <div class="backdrop" aria-hidden="true"><DataField {density} /></div>
@@ -184,7 +171,7 @@
 
 	.story { z-index: 1; }
 
-	.back { position: absolute; top: 3rem; left: 2.5rem; z-index: 20; }
+	.back { position: absolute; top: 3rem; left: 2.5rem; z-index: 20; display: inline-flex; align-items: center; min-height: 2.75rem; }
 
 	.chapter {
 		display: flex; align-items: center; min-height: 100dvh;
@@ -217,6 +204,7 @@
 
 	.links { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; }
 	.links a {
+		display: inline-flex; align-items: center; min-height: 2.75rem;
 		border: 1px solid var(--ink); padding: 0.5rem 1.1rem;
 		transition: background-color 0.2s ease, color 0.2s ease;
 	}
@@ -224,9 +212,14 @@
 
 	:where(a, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-	.pinned .chapter { height: 100dvh; min-height: 0; padding-right: 5rem; }
-	.pinned .big { font-size: clamp(3.5rem, 10vw, 8rem); }
-	.pinned .copy { max-width: 56rem; margin: 0 auto 0 4rem; }
+	@media (min-width: 1024px) and (min-height: 640px) {
+		.chapter { height: 100dvh; min-height: 0; padding-right: 5rem; }
+		.big { font-size: clamp(3.5rem, 10vw, 8rem); }
+		.copy { max-width: 56rem; margin: 0 auto 0 4rem; }
+	}
+	@media not all and (min-width: 1024px) and (min-height: 640px) {
+		.chapter:last-of-type { padding-bottom: max(7.5rem, env(safe-area-inset-bottom)); }
+	}
 
 	.rail {
 		position: fixed; top: 50%; right: 3rem; z-index: 15; transform: translateY(-50%);
@@ -240,7 +233,7 @@
 	.rail ol { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
 	.rail button {
 		display: flex; align-items: center; min-height: 2.75rem; padding: 0.25rem 0.75rem 0.25rem 0.5rem; background: var(--bg);
-		font-size: 0.75rem; letter-spacing: 0.15em; color: var(--ink-dim); cursor: pointer;
+		font-size: 0.75rem; letter-spacing: 0.15em; color: var(--ink-dim);
 		transition: color 0.2s ease;
 	}
 	.rail button:hover, .rail button.on { color: var(--accent); }

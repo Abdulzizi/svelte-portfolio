@@ -27,7 +27,7 @@
 			{/each}
 		</ul>
 
-		<ImageDistort class="hero" src={p.imagePath ?? ''} alt={`${p.title} screenshot`} />
+		<ImageDistort class="hero" eager src={p.imagePath ?? ''} alt={`${p.title} screenshot`} />
 
 		<section class="sec">
 			<h2 class="font-mono">Problem</h2>
@@ -57,7 +57,7 @@
 
 <style>
 	.page { padding: 4.5rem 2.25rem 4rem; min-height: 100dvh; padding-left: max(2.25rem, env(safe-area-inset-left)); padding-right: max(2.25rem, env(safe-area-inset-right)); padding-bottom: max(4rem, env(safe-area-inset-bottom)); }
-	.back { position: absolute; top: 3rem; left: 2.5rem; z-index: 20; padding: 0.25rem 0; }
+	.back { position: absolute; top: 3rem; left: 2.5rem; z-index: 20; padding: 0.25rem 0; display: inline-flex; align-items: center; min-height: 2.75rem; }
 	.back:focus-visible, .pn a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 	.case { max-width: 52rem; margin: 3rem auto 0; animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 	.title { font-size: clamp(2.5rem, 9vw, 6rem); line-height: 1; text-transform: uppercase; letter-spacing: -0.02em; overflow-wrap: anywhere; }
@@ -86,5 +86,8 @@
 	@media (prefers-reduced-motion: reduce) {
 		.case { animation: none; }
 		.pn a { transition: none; }
+	}
+	@media not all and (min-width: 1024px) and (min-height: 640px) {
+		.page { padding-bottom: max(7.5rem, env(safe-area-inset-bottom)); }
 	}
 </style>

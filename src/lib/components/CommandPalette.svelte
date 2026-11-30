@@ -4,6 +4,7 @@
 	import { motionPref, motionOff } from '$lib/motion-pref.svelte';
 	import { tick } from 'svelte';
 	import { lockScroll } from '$lib/smooth-scroll';
+	import { toggleTheme } from '$lib/theme';
 	import { EMAIL, GITHUB_URL, LINKEDIN_URL } from '$lib/site';
 
 	type Item = { id: string; label: string; hint: string; keep?: boolean; run: () => void };
@@ -48,16 +49,6 @@
 
 	const hidden = $derived(page.url.pathname.startsWith('/admin'));
 
-	function flipTheme() {
-		const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-		document.documentElement.dataset.theme = next;
-		try {
-			localStorage.setItem('aj-theme', next);
-		} catch {
-			return;
-		}
-	}
-
 	async function go(href: string) {
 		if (href === page.url.pathname + page.url.search) return;
 		await goto(href, { noScroll: false, keepFocus: false });
@@ -84,7 +75,7 @@
 			hint: 'Page',
 			run: () => go(href)
 		})),
-		{ id: 'theme', label: 'Toggle theme', hint: 'Action', run: flipTheme },
+		{ id: 'theme', label: 'Toggle theme', hint: 'Action', run: toggleTheme },
 		{
 			id: 'motion',
 			label: motionPref.off ? 'Turn motion on' : 'Turn motion off',
@@ -196,6 +187,16 @@
 
 	function onWindowKey(e: KeyboardEvent) {
 		if (hidden) return;
+		if (open && e.key === 'Escape') {
+			e.preventDefault();
+			close();
+			return;
+		}
+		if (open && e.key === 'Tab') {
+			e.preventDefault();
+			input?.focus();
+			return;
+		}
 		const t = e.target as HTMLElement | null;
 		if (t?.isContentEditable) return;
 		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -207,10 +208,7 @@
 
 	function onKey(e: KeyboardEvent) {
 		const n = results.length;
-		if (e.key === 'Escape') {
-			e.preventDefault();
-			close();
-		} else if (e.key === 'ArrowDown') {
+		if (e.key === 'ArrowDown') {
 			e.preventDefault();
 			if (n) active = (active + 1) % n;
 		} else if (e.key === 'ArrowUp') {
@@ -219,8 +217,6 @@
 		} else if (e.key === 'Enter') {
 			e.preventDefault();
 			choose(results[active]?.item);
-		} else if (e.key === 'Tab') {
-			e.preventDefault();
 		}
 	}
 
@@ -250,8 +246,9 @@
 				autocomplete="off"
 				spellcheck="false"
 			/>
-			<ul id="cp-list" class="list" role="listbox" aria-label="Results">
+			<ul id="cp-list" class="list" role="listbox" aria-label="Results" data-lenis-prevent>
 				{#each results as { item, idx }, i (item.id)}
+					<!-- svelte-ignore a11y_click_events_have_key_events -->
 					<li
 						id="cp-{item.id}"
 						role="option"
@@ -261,7 +258,6 @@
 						onmousemove={() => (active = i)}
 						onmousedown={(e) => e.preventDefault()}
 						onclick={() => choose(item)}
-						onkeydown={(e) => e.key === 'Enter' && choose(item)}
 					>
 						<span class="label">{#each parts(item.label, idx) as p}{#if p.m}<mark>{p.t}</mark>{:else}{p.t}{/if}{/each}</span>
 						<span class="chip font-mono">{item.id === 'copy-email' && copied ? 'Copied' : item.hint}</span>

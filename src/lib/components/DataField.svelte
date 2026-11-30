@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Renderer, Program, Mesh, Geometry } from 'ogl';
 	import { motionOff } from '$lib/motion-pref.svelte';
 
 	let { density = 0 }: { density?: number } = $props();
@@ -69,10 +68,8 @@
 		return [r / 255, g / 255, b / 255];
 	}
 
-	onMount(() => {
-		if (matchMedia('(hover: none)').matches) return;
-
-		let renderer: Renderer;
+	function setup({ Renderer, Program, Mesh, Geometry }: typeof import('ogl')): (() => void) | undefined {
+		let renderer: InstanceType<typeof Renderer>;
 		try {
 			renderer = new Renderer({ alpha: true, antialias: false, dpr: Math.min(devicePixelRatio || 1, 1.5) });
 		} catch {
@@ -245,6 +242,19 @@
 			program.remove();
 			gl.getExtension('WEBGL_lose_context')?.loseContext();
 			canvas.remove();
+		};
+	}
+
+	onMount(() => {
+		if (matchMedia('(hover: none)').matches) return;
+		let dead = false;
+		let teardown: (() => void) | undefined;
+		import('ogl').then((ogl) => {
+			if (!dead) teardown = setup(ogl);
+		});
+		return () => {
+			dead = true;
+			teardown?.();
 		};
 	});
 </script>

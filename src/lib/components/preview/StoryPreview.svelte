@@ -21,7 +21,7 @@
 	});
 </script>
 
-<div class="card" bind:this={root} aria-label="Chapter preview">
+<div class="card" bind:this={root} aria-hidden="true">
 	<p class="tag font-mono">Preview</p>
 	<p class="kicker font-mono">{kicker}</p>
 	<p class="big font-hand font-extrabold">{big}</p>

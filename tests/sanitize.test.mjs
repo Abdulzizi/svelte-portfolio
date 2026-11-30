@@ -29,3 +29,20 @@ test('onerror stripped', () => {
 	assert.doesNotMatch(out, /onerror/);
 	assert.match(out, /<img/);
 });
+
+test('sanitizeBody drops script, keeps safe markup', () => {
+	const out = sanitizeBody('<script>alert(1)</script><p>ok</p>');
+	assert.ok(out.includes('<p>ok</p>'));
+	assert.ok(!out.includes('script'));
+});
+
+test('sanitizeBody strips javascript: scheme links', () => {
+	const out = sanitizeBody('<a href="javascript:x">y</a>');
+	assert.ok(!out.includes('javascript:'));
+});
+
+test('sanitizeBody keeps safe href and adds rel', () => {
+	const out = sanitizeBody('<a href="https://x.com">y</a>');
+	assert.ok(out.includes('href="https://x.com"'));
+	assert.ok(out.includes('rel="noopener noreferrer"'));
+});

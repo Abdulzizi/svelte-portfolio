@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { fmtDate } from '$lib/date';
+	import { MAX_IMAGE_BYTES } from '$lib/images';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	let busy = $state(false);
+	let sizeError = $state('');
 </script>
 
 <svelte:head>
@@ -21,7 +24,7 @@
 <p class="status font-mono">
 	{#if data.cv}
 		Custom CV live{data.cv.size ? ` · ${(data.cv.size / 1024).toFixed(0)} KB` : ''}{data.cv.updated
-			? ` · ${new Date(data.cv.updated).toLocaleString()}`
+			? ` · ${fmtDate(data.cv.updated)}`
 			: ''}
 	{:else}
 		No uploaded CV. Serving the bundled fallback.
@@ -33,7 +36,14 @@
 	method="POST"
 	action="?/upload"
 	enctype="multipart/form-data"
-	use:enhance={() => {
+	use:enhance={({ formData, cancel }) => {
+		const cv = formData.get('cv');
+		if (cv instanceof File && cv.size > MAX_IMAGE_BYTES) {
+			sizeError = 'CV must be 4 MB or smaller.';
+			cancel();
+			return;
+		}
+		sizeError = '';
 		busy = true;
 		return async ({ update }) => {
 			await update();
@@ -43,8 +53,8 @@
 >
 	<label class="font-mono lbl" for="cv">Replace CV (PDF, max 4 MB)</label>
 	<input id="cv" name="cv" type="file" accept="application/pdf" required />
-	{#if form?.error}
-		<p class="err font-mono" role="alert">{form.error}</p>
+	{#if sizeError || form?.error}
+		<p class="err font-mono" role="alert">{sizeError || form?.error}</p>
 	{:else if form?.ok}
 		<p class="okmsg font-mono" role="status">Uploaded. Live within a minute.</p>
 	{/if}
@@ -52,9 +62,6 @@
 </form>
 
 <style>
-	.head {
-		margin-bottom: 2rem;
-	}
 	.status {
 		font-size: 0.8125rem;
 		letter-spacing: 0.1em;
@@ -102,9 +109,5 @@
 	.act:disabled {
 		opacity: 0.5;
 		cursor: default;
-	}
-	:where(a, button, input):focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 </style>

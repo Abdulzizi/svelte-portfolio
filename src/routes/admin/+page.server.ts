@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { SESSION_COOKIE, destroySession } from '$lib/server/auth';
 import { countUnread } from '$lib/server/messages';
-import { getPost, listAllPosts, updatePost } from '$lib/server/posts';
+import { getPost, listAllPosts, stampPublishedAt, updatePost } from '$lib/server/posts';
 import { listRecentProjects, projectCounts } from '$lib/server/projects';
 import { chapterCount, experienceCount, messageTotal, postStats, safe, storageUsed } from '$lib/server/stats';
 import { UUID } from '$lib/uuid';
@@ -68,7 +68,7 @@ export const actions: Actions = {
 		}
 		const post = await getPost(id);
 		if (!post) return fail(404, { error: 'Not found.' });
-		await updatePost(id, { published: true, publishedAt: post.publishedAt ?? new Date() });
+		await updatePost(id, { published: true, publishedAt: stampPublishedAt(true, post.publishedAt) });
 		return { ok: true };
 	}
 };

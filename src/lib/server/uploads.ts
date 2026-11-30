@@ -3,8 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { env } from '$env/dynamic/private';
 import { MAX_IMAGE_BYTES } from '$lib/images';
 
-// Server-only. Never import into client code.
-
 const EXT_BY_MIME: Record<string, string> = {
 	'image/jpeg': '.jpg',
 	'image/png': '.png',
@@ -19,7 +17,7 @@ function objectUrl(name: string): string {
 	return `${env.SUPABASE_URL}/storage/v1/object/${bucket()}/${name}`;
 }
 
-function publicPrefix(): string {
+export function publicPrefix(): string {
 	return `${env.SUPABASE_URL}/storage/v1/object/public/${bucket()}/`;
 }
 
@@ -71,7 +69,7 @@ export async function saveImage(file: File): Promise<string> {
  */
 export async function deleteImage(path: string | null): Promise<void> {
 	if (!path || !path.startsWith(publicPrefix())) return;
-	const name = basename(path); // strips any traversal segments
+	const name = basename(path);
 	if (!name || name === '.' || name === '..') return;
 	try {
 		const res = await fetch(objectUrl(name), {
@@ -119,7 +117,7 @@ export async function resolveImage(
 }
 
 const CV_OBJECT = 'cv/cv.pdf';
-export const MAX_CV_BYTES = 4 * 1024 * 1024;
+const MAX_CV_BYTES = 4 * 1024 * 1024;
 
 export function cvPublicUrl(): string {
 	return publicPrefix() + CV_OBJECT;

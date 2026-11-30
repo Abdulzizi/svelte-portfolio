@@ -2,7 +2,6 @@
 	// /blog/[slug] — the reading view. A centred, measured reading column is the point.
 	import { tick } from 'svelte';
 	import { fmtDate } from '$lib/date';
-	import { reveal } from '$lib/actions/reveal';
 	import { loadGsap } from '$lib/motion';
 	import ReaderControls from '$lib/components/ReaderControls.svelte';
 	import type { PageData } from './$types';
@@ -70,13 +69,13 @@
 				<span class="date font-mono">{data.minutes} min read</span>
 				<h1 class="headline font-hand font-extrabold" style="view-transition-name: post-{post.slug}">{post.title}</h1>
 				{#if post.coverImage}
-					<img class="cover" data-reveal use:reveal src={post.coverImage} alt={`${post.title} cover`} width="1200" height="630" />
+					<img class="cover" src={post.coverImage} alt={`${post.title} cover`} width="1200" height="630" />
 				{/if}
 			</header>
 
 			<ReaderControls target={article} />
 
-			<div class="body" data-reveal-children use:reveal>
+			<div class="body">
 				{#if post.body}
 					<!-- Sanitized server-side on save AND again on output (+page.server.ts). -->
 					{@html post.body}
@@ -104,6 +103,9 @@
 		left: 2.5rem;
 		z-index: 20;
 		padding: 0.25rem 0;
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
 	}
 	.back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -224,5 +226,8 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.masthead { animation: none; }
+	}
+	@media not all and (min-width: 1024px) and (min-height: 640px) {
+		.page { padding-bottom: max(7.5rem, env(safe-area-inset-bottom)); }
 	}
 </style>

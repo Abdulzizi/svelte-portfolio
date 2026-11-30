@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { loginSchema } from '$lib/validation';
 import { createSession, setSessionCookie, verifyAdmin } from '$lib/server/auth';
 import { checkRateLimit, clientKey } from '$lib/server/rate-limit';
-import { getTotp, verifySecondFactor } from '$lib/server/totp';
+import { consumeRecoveryCode, getTotp, verifySecondFactor } from '$lib/server/totp';
 import type { Actions, PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -37,9 +37,12 @@ export const actions: Actions = {
 			return fail(500, { error: 'Sign in unavailable, try again later', email });
 		}
 		if (totp.error) {
-			return fail(500, { error: 'Sign in unavailable, try again later', email });
-		}
-		if (totp.enabled && totp.secret) {
+			const code = String(form.get('code') ?? '').trim();
+			if (!code) return fail(400, { needCode: true, email });
+			if (!(await consumeRecoveryCode(code))) {
+				return fail(400, { needCode: true, error: 'Invalid credentials', email });
+			}
+		} else if (totp.enabled && totp.secret) {
 			const code = String(form.get('code') ?? '').trim();
 			if (!code) return fail(400, { needCode: true, email });
 			if (!(await verifySecondFactor(totp.secret, code, totp.lastStep))) {

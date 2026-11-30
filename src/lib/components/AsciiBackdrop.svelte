@@ -17,6 +17,8 @@
 		let dead = false;
 
 		let rects: DOMRect[] = [];
+		let sx = 0;
+		let sy = 0;
 		let dirty = true;
 		let last = 0;
 		let idle = 0;
@@ -25,17 +27,26 @@
 			dirty = true;
 		};
 		markDirty = mark;
+		const onScroll = (e: Event) => {
+			if (e.target !== document) dirty = true;
+		};
 		const read = () => {
 			const now = performance.now();
-			if (!dirty || now - last < 100) return rects;
-			dirty = false;
-			last = now;
-			rects = [...document.querySelectorAll('main h1, main h2, main h3, main p, main label, main button, main a, main li')].flatMap((el) => {
+			if (dirty && now - last >= 100) {
+				dirty = false;
+				last = now;
+				sx = scrollX;
+				sy = scrollY;
+				rects = fresh();
+			}
+			const dx = scrollX - sx;
+			const dy = scrollY - sy;
+			return dx || dy ? rects.map((r) => new DOMRect(r.x - dx, r.y - dy, r.width, r.height)) : rects;
+		};
+		const fresh = () => [...document.querySelectorAll('main h1, main h2, main h3, main p, main label, main button, main a, main li')].flatMap((el) => {
 				range.selectNodeContents(el);
 				return [...range.getClientRects()];
 			});
-			return rects;
-		};
 
 		const ink = () => getComputedStyle(document.documentElement).getPropertyValue('--ink-dim').trim();
 
@@ -59,7 +70,7 @@
 				speed: motionOff() ? 0 : 0.6,
 				label: ''
 			});
-			addEventListener('scroll', mark, { passive: true, capture: true });
+			addEventListener('scroll', onScroll, { passive: true, capture: true });
 			addEventListener('resize', mark);
 			document.fonts.addEventListener('loadingdone', mark);
 			ro = new ResizeObserver(mark);
@@ -79,7 +90,7 @@
 			clearTimeout(idle);
 			mo?.disconnect();
 			ro?.disconnect();
-			removeEventListener('scroll', mark, { capture: true });
+			removeEventListener('scroll', onScroll, { capture: true });
 			removeEventListener('resize', mark);
 			document.fonts.removeEventListener('loadingdone', mark);
 			field?.destroy();

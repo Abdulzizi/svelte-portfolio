@@ -1,9 +1,18 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { focusInvalid } from '$lib/components/admin/enhance';
 	import type { ActionData } from './$types';
 
 	let { form }: { form: ActionData } = $props();
 	let submitting = $state(false);
+	let codeInput = $state<HTMLInputElement>();
+
+	const credsBad = $derived(form?.error && !form.needCode ? 'true' : undefined);
+	const codeBad = $derived(form?.error && form.needCode ? 'true' : undefined);
+
+	$effect(() => {
+		codeInput?.focus();
+	});
 </script>
 
 <svelte:head>
@@ -21,9 +30,10 @@
 			novalidate
 			use:enhance={() => {
 				submitting = true;
-				return async ({ update }) => {
+				return async ({ result, update, formElement }) => {
 					await update();
 					submitting = false;
+					await focusInvalid(result, formElement);
 				};
 			}}
 		>
@@ -36,6 +46,8 @@
 					autocomplete="username"
 					required
 					value={form?.email ?? ''}
+					aria-invalid={credsBad}
+					aria-describedby={credsBad ? 'login-err' : undefined}
 				/>
 			</label>
 
@@ -47,6 +59,8 @@
 					type="password"
 					autocomplete="current-password"
 					required
+					aria-invalid={credsBad}
+					aria-describedby={credsBad ? 'login-err' : undefined}
 				/>
 			</label>
 
@@ -60,16 +74,19 @@
 						autocomplete="one-time-code"
 						maxlength="12"
 						required
+						bind:this={codeInput}
+						aria-invalid={codeBad}
+						aria-describedby={codeBad ? 'login-err' : undefined}
 					/>
 				</label>
 			{/if}
 
 			<div class="flex items-center gap-4">
-				<button type="submit" class="send font-hand font-extrabold" disabled={submitting}>
+				<button type="submit" class="save font-hand font-extrabold" disabled={submitting}>
 					{submitting ? 'Signing in' : 'Sign in'}
 				</button>
 				<p role="status" aria-live="polite" class="text-sm">
-					{#if form?.error}<span class="err">{form.error}</span>{/if}
+					{#if form?.error}<span class="err" id="login-err">{form.error}</span>{:else if form?.needCode}Enter your authenticator code{/if}
 				</p>
 			</div>
 		</form>
@@ -81,16 +98,5 @@
 <style>
 	.wrap { min-height: 100dvh; display: grid; place-items: center; padding: 2rem; }
 	.card { width: 100%; max-width: 22rem; }
-	.field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.875rem; color: var(--ink-dim); }
-	.field input {
-		background: transparent; color: var(--ink); border: 1px solid var(--line);
-		padding: 0.625rem 0.75rem; font: inherit; font-size: 1rem;
-	}
-	.send { border: 1px solid var(--accent); color: var(--accent); padding: 0.5rem 1.5rem; transition: background-color 0.2s ease, color 0.2s ease; }
-	.send:hover:not(:disabled) { background: var(--accent); color: var(--bg); }
-	.send:disabled { opacity: 0.5; }
-	.err { color: var(--danger); }
-	.back { display: inline-block; margin-top: 2rem; font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-dim); transition: color 0.2s ease; }
-	.back:hover { color: var(--ink); }
-	:where(a, button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.back { display: inline-block; margin-top: 2rem; }
 </style>

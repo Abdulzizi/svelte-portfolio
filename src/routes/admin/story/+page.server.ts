@@ -48,7 +48,7 @@ export const actions: Actions = {
 			return fail(400, { scope: id, errors: parsed.error.flatten().fieldErrors });
 		}
 		if (!(await updateChapter(id, parsed.data))) return fail(404, { error: 'Not found.' });
-		return { ok: true };
+		return { ok: true, scope: id };
 	},
 
 	delete: async ({ request, locals }) => {

@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { deserialize, enhance } from '$app/forms';
+	import { deserialize } from '$app/forms';
+	import ConfirmDelete from '$lib/components/admin/ConfirmDelete.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
-	// Per-row delete confirmation: first click arms, second click submits.
-	let arming = $state<string | null>(null);
+	let err = $state('');
 
 	let items = $derived(data.projects.map((p) => ({ ...p })));
 	let dragId = $state<string | null>(null);
@@ -42,7 +42,11 @@
 	}
 
 	function move(from: number, to: number) {
-		if (from === to || to < 0 || to >= items.length || items[from]?.featured !== items[to].featured || items[from].kind !== items[to].kind) return;
+		if (from === to || from < 0 || to < 0 || to >= items.length) return;
+		if (items[from].featured !== items[to].featured || items[from].kind !== items[to].kind) {
+			status = 'Can only reorder within the same group';
+			return;
+		}
 		const next = [...items];
 		const [item] = next.splice(from, 1);
 		next.splice(to, 0, item);
@@ -77,6 +81,7 @@
 	<p class="empty font-mono">No projects yet. Create the first one.</p>
 {:else}
 	<p class="status font-mono" role="status">{status}</p>
+	{#if err}<p class="err font-mono" role="alert">{err}</p>{/if}
 	<ul class="rows">
 		<li class="row headrow font-mono">
 			<span></span>
@@ -94,11 +99,10 @@
 				ondragover={(e) => dragId && e.preventDefault()}
 				ondrop={(e) => onDrop(e, p.id)}
 			>
-				<button
-					type="button"
+				<span
 					class="handle font-mono"
 					draggable="true"
-					aria-label={`Drag to reorder ${p.title}`}
+					aria-hidden="true"
 					ondragstart={(e) => {
 						dragId = p.id;
 						if (e.dataTransfer) {
@@ -109,7 +113,7 @@
 					ondragend={() => (dragId = null)}
 				>
 					⋮⋮
-				</button>
+				</span>
 				<span class="titlecell">
 					<a href={`/admin/projects/${p.id}`} class="title">{p.title}</a>
 					<span class="badge font-mono" class:exp={p.kind === 'experience'}>{p.kind === 'experience' ? 'Experience' : 'Project'}</span>
@@ -119,9 +123,9 @@
 				<span class="meta font-mono">{p.rank}</span>
 				<span class="col-feat">
 					{#if p.featured}
-						<span class="dot" aria-label="Featured" title="Featured"></span>
+						<span class="dot"></span><span class="sr-only">Featured</span>
 					{:else}
-						<span class="dot off" aria-label="Not featured" title="Not featured"></span>
+						<span class="dot off"></span><span class="sr-only">Not featured</span>
 					{/if}
 				</span>
 				<span class="col-act actions">
@@ -144,36 +148,7 @@
 						Down
 					</button>
 					<a href={`/admin/projects/${p.id}`} class="act font-mono">Edit</a>
-					<form
-						method="POST"
-						action="?/delete"
-						use:enhance={() => {
-							return async ({ update }) => {
-								arming = null;
-								await update();
-							};
-						}}
-					>
-						<input type="hidden" name="id" value={p.id} />
-						{#if arming === p.id}
-							<button type="submit" class="act danger font-mono">Confirm</button>
-							<button
-								type="button"
-								class="act font-mono"
-								onclick={() => (arming = null)}
-							>
-								Cancel
-							</button>
-						{:else}
-							<button
-								type="button"
-								class="act font-mono"
-								onclick={() => (arming = p.id)}
-							>
-								Delete
-							</button>
-						{/if}
-					</form>
+					<ConfirmDelete name={p.title} id={p.id} onerror={(m) => (err = m)} />
 				</span>
 			</li>
 		{/each}
@@ -181,42 +156,9 @@
 {/if}
 
 <style>
-	.head {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 1rem;
-		margin-bottom: 2rem;
-	}
-	.new {
-		border: 1px solid var(--accent);
-		color: var(--accent);
-		padding: 0.5rem 1.25rem;
-		white-space: nowrap;
-		transition: background-color 0.2s ease, color 0.2s ease;
-	}
-	.new:hover {
-		background: var(--accent);
-		color: var(--bg);
-	}
-	.empty {
-		font-size: 0.8125rem;
-		letter-spacing: 0.1em;
-		color: var(--ink-dim);
-	}
-	.rows {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		border-top: 1px solid var(--line);
-	}
 	.row {
 		display: grid;
 		grid-template-columns: 1.25rem minmax(8rem, 2fr) 4rem minmax(6rem, 2fr) 3rem 5rem auto;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 0.75rem 0.25rem;
-		border-bottom: 1px solid var(--line);
 	}
 	.headrow {
 		font-size: 0.625rem;
@@ -233,9 +175,6 @@
 		color: var(--ink-dim);
 	}
 	.handle {
-		background: none;
-		border: none;
-		padding: 0;
 		cursor: grab;
 		color: var(--ink-dim);
 		letter-spacing: -0.15em;
@@ -245,10 +184,6 @@
 	}
 	.row.dragging {
 		opacity: 0.4;
-	}
-	.act:disabled {
-		opacity: 0.3;
-		cursor: default;
 	}
 	.title {
 		color: var(--ink);
@@ -292,44 +227,6 @@
 		display: flex;
 		align-items: center;
 	}
-	.dot {
-		width: 0.6rem;
-		height: 0.6rem;
-		border-radius: 50%;
-		background: var(--accent);
-		display: inline-block;
-	}
-	.dot.off {
-		background: transparent;
-		border: 1px solid var(--line);
-	}
-	.actions {
-		gap: 0.75rem;
-	}
-	.actions form {
-		display: inline-flex;
-		gap: 0.75rem;
-	}
-	.act {
-		font-size: 0.75rem;
-		letter-spacing: 0.15em;
-		text-transform: uppercase;
-		color: var(--ink-dim);
-		background: none;
-		border: none;
-		padding: 0 0.5rem;
-		min-height: 2.75rem;
-		display: inline-flex;
-		align-items: center;
-		cursor: pointer;
-		transition: color 0.2s ease;
-	}
-	.act:hover {
-		color: var(--ink);
-	}
-	.act.danger {
-		color: var(--danger);
-	}
 	@media (max-width: 720px) {
 		.row {
 			grid-template-columns: 1fr auto;
@@ -351,9 +248,5 @@
 			grid-row: 1 / span 2;
 			align-items: start;
 		}
-	}
-	:where(a, button, input):focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 </style>

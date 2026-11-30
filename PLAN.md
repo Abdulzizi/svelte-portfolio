@@ -48,9 +48,9 @@ No env var is read for the GitHub ticker; the user name is hard-coded in `src/ro
 ## Done
 - Foundation (steps 1-6, 8, 9): Vercel adapter, Drizzle schema and migrations, argon2 auth and sessions, project CRUD, TipTap + sanitize + Supabase Storage uploads, data-driven `/work` deck, docs reconcile through commit 97e8ff8.
 - v3 polish: GSAP motion foundation, view transitions, scroll reveals, micro-motion, reading progress, Zen reader.
-- v4 additions: Inter + Space Grotesk fonts, 40 px/s marquees, global motion switch, live ticker, command palette, glass cursor, Lenis, ogl effects, Projects | Experience tabs and `/work/[id]` case studies (0004), six-chapter `/about` with `story_chapters` and `/admin/story` (0005), email-first `/connect`, admin dashboard, inbox views, settings, CV upload, backup/restore, `rate_limits` and `site_settings` (0006), SEO surfaces (`/og`, sitemap, RSS, robots, error page, `/ripple`).
+- v4 additions: Inter + Space Grotesk fonts, 40 px/s marquees, global motion switch, live ticker, command palette, glass cursor, Lenis, ogl effects, Projects | Experience tabs and `/work/[id]` case studies (0004), six-chapter `/about` with `story_chapters` and `/admin/story` (0005), email-first `/connect`, admin dashboard, inbox views, settings, CV upload, backup/restore, `rate_limits` and `site_settings` (0006), SEO surfaces (`/og`, sitemap, RSS, robots, error page).
 - TOTP hardening: secret encryption (`TOTP_ENCRYPTION_KEY`, `enc:v1`), 8 single-use recovery codes with Regenerate (0007), `dompurify` admin preview, `/about` fully dynamic (`src/routes/about/+page.ts` removed). Details in `SPEC.md` Auth.
-- Hardening: `/og` resolves `path` server-side with Inter WOFF inlined at build, TOTP step replay guard (0008), spam index (0009), backup restores messages at a 4 MB cap, keepalive prunes spam after 30 days, inbox pages by 100, rate limits serialize under an advisory lock and fail closed, upload bytes sniffed, ticker fetches deduped.
+- Hardening: `/og` resolves `path` server-side with Inter WOFF inlined at build, TOTP step replay guard (0008), spam index (0009), backup restores messages at a 4 MB cap, keepalive prunes spam after 30 days and rate-limit rows after 1 day, inbox pages by 100, rate limits serialize under an advisory lock and fail closed, upload bytes sniffed, ticker fetches deduped.
 
 ## Open
 - [ ] **Seed real data** (old step 7): Freecause / Telkom Akses / Venturo as real projects with `featured` and `rank`, remove placeholder rows, and seed posts so `/blog` and `/work` show content. Not verified against the live DB.
@@ -65,7 +65,7 @@ No env var is read for the GitHub ticker; the user name is hard-coded in `src/ro
 - Import the GitHub repo in Vercel (SvelteKit auto-detected).
 - Set env vars in Vercel: `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `SESSION_TTL_DAYS`, `RESEND_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_BUCKET`, `CRON_SECRET`, `TOTP_ENCRYPTION_KEY`. Keep `TOTP_ENCRYPTION_KEY` stable: a wrong or missing key blocks admin login while 2FA is on.
 - Optional: set the function region near the Supabase region.
-- Keepalive cron: `vercel.json` schedules daily `/api/keepalive` (DB ping), authed by `CRON_SECRET`.
+- Keepalive cron: `vercel.json` schedules daily `/api/keepalive` (DB ping, spam >30d and old rate-limit prune), authed by `CRON_SECRET`.
 - Firewall rate limit: Vercel WAF rule "Rate limit login and contact", POST `/admin/login` and `/connect`, 5 per 60s per IP, then deny. Applied via `vercel api` (the MCP token lacks firewall write).
 
 ## Out of scope (do NOT build)

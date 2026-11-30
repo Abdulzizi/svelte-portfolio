@@ -1,8 +1,11 @@
+import { jakartaTime } from '$lib/date';
+
 type TickerData = { post: string | null; github: string | null };
 
 class Ticker {
 	post = $state<string | null>(null);
 	github = $state<string | null>(null);
+	time = $state('--:--');
 }
 
 export const ticker = new Ticker();
@@ -37,4 +40,20 @@ export function loadTicker(): Promise<void> {
 			pending = null;
 		}));
 	return p;
+}
+
+let clockUsers = 0;
+let clockTimer: ReturnType<typeof setTimeout> | undefined;
+
+function tickClock() {
+	ticker.time = jakartaTime();
+	loadTicker();
+	clockTimer = setTimeout(tickClock, 60_000 - (Date.now() % 60_000));
+}
+
+export function startClock(): () => void {
+	if (clockUsers++ === 0) tickClock();
+	return () => {
+		if (--clockUsers === 0) clearTimeout(clockTimer);
+	};
 }

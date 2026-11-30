@@ -1,9 +1,9 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { postFormValues, postFromFormData, postSchema } from '$lib/validation';
 import type { PostErrors } from '$lib/validation';
-import { createPost, slugExists } from '$lib/server/posts';
+import { createPost, slugExists, stampPublishedAt } from '$lib/server/posts';
 import { cleanBody } from '$lib/server/sanitize';
-import { resolveImage } from '$lib/server/uploads';
+import { deleteImage, resolveImage } from '$lib/server/uploads';
 import type { Actions, PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -29,7 +29,6 @@ export const actions: Actions = {
 			return fail(400, { errors, values: postFormValues(form) });
 		}
 
-		// Sanitize body on save (stored-XSS guard). Empty → null.
 		const body = cleanBody(parsed.data.body);
 
 		const img = await resolveImage(form, null);
@@ -38,18 +37,23 @@ export const actions: Actions = {
 			return fail(400, { errors, values: postFormValues(form) });
 		}
 
-		// First publish stamps publishedAt; drafts leave it null.
-		const publishedAt = parsed.data.published ? new Date() : null;
-
-		await createPost({
-			title: parsed.data.title,
-			slug: parsed.data.slug,
-			excerpt: parsed.data.excerpt,
-			body,
-			coverImage: img.path,
-			published: parsed.data.published,
-			publishedAt
-		});
+		try {
+			await createPost({
+				title: parsed.data.title,
+				slug: parsed.data.slug,
+				excerpt: parsed.data.excerpt,
+				body,
+				coverImage: img.path,
+				published: parsed.data.published,
+				publishedAt: stampPublishedAt(parsed.data.published, null)
+			});
+		} catch (e) {
+			await deleteImage(img.path);
+			const code = (e as { code?: string; cause?: { code?: string } }).cause?.code ?? (e as { code?: string }).code;
+			if (code !== '23505') throw e;
+			const errors: PostErrors = { slug: ['That slug is already taken'] };
+			return fail(400, { errors, values: postFormValues(form) });
+		}
 		throw redirect(303, '/admin/posts');
 	}
 };

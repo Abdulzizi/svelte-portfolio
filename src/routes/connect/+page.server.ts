@@ -18,10 +18,9 @@ export const actions: Actions = {
 		const r = validate(Object.fromEntries(form));
 
 		// Order matters: honeypot must be checked before any network call.
-		// caveman: bots get a fake success, no signal to retry. Upgrade: rate limit in shared store.
 		if (r.honeypot) return { success: true };
 		if (!r.ok) return fail(400, { errors: r.errors, values: r.values });
-		if (!(await checkRateLimit(`connect:${clientKey(event)}`, 5, 3_600_000))) {
+		if (!(await checkRateLimit(`connect:${clientKey(event)}`, 5, 3_600_000, true))) {
 			return fail(429, { error: 'You have sent a few messages already. Please try again in an hour or email me directly.', values: r.values });
 		}
 

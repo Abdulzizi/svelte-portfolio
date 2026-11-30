@@ -2,8 +2,6 @@ import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import { db } from './db';
 import { posts, type NewPost, type Post } from './db/schema';
 
-// Server-only. Never import into client code.
-
 const listColumns = {
 	id: posts.id,
 	title: posts.title,
@@ -38,6 +36,10 @@ export async function getPostBySlug(slug: string): Promise<Post | null> {
 export async function getPost(id: string): Promise<Post | null> {
 	const [row] = await db.select().from(posts).where(eq(posts.id, id)).limit(1);
 	return row ?? null;
+}
+
+export function stampPublishedAt(published: boolean, current: Date | null): Date | null {
+	return published && current === null ? new Date() : current;
 }
 
 export async function createPost(data: NewPost): Promise<Post> {

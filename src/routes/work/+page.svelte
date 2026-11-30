@@ -1,11 +1,4 @@
 <script lang="ts">
-	// /work — two-plane deck (v2), data-driven.
-	//  Plane 0: FEATURED RAIL (horizontal filmstrip on lg+ tall). Clicking a title
-	//    develops a spec sheet (F) in place.
-	//  Plane 1: THE REST (vertical index). Opening shows the same spec sheet.
-	//  Every control is a real, clickable, keyboard-operable button: arrow keys,
-	//  on-screen prev/next, and a plane switcher all drive the same state.
-	//  One viewport, no scroll on lg+ tall; stacks + scrolls below.
 	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
@@ -296,7 +289,7 @@ import { reveal } from '$lib/actions/reveal';
 	   clear the marquee frame, safe-area only ever ADDS to that floor. */
 	.page { padding: 4.5rem 2.25rem 4rem; min-height: 100dvh; padding-left: max(2.25rem, env(safe-area-inset-left)); padding-right: max(2.25rem, env(safe-area-inset-right)); padding-bottom: max(4rem, env(safe-area-inset-bottom)); }
 	/* Above the fixed marquee bars (z-10) and clear of the ~2rem rails. */
-	.back { position: absolute; top: 3rem; left: 2.5rem; z-index: 20; padding: 0.25rem 0; animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+	.back { position: absolute; top: 3rem; left: 2.5rem; z-index: 20; padding: 0.25rem 0; display: inline-flex; align-items: center; min-height: 2.75rem; animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
 	.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; width: 100%; max-width: 78rem; margin: 1.5rem auto 0; }
 	.ctrls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
 	.head h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1; text-transform: uppercase; letter-spacing: -0.02em; }
@@ -336,7 +329,6 @@ import { reveal } from '$lib/actions/reveal';
 
 	.empty { margin-top: 6rem; color: var(--ink-dim); letter-spacing: 0.15em; text-transform: uppercase; }
 
-	/* Plane switcher (tabs) */
 	/* Plane switcher (tabs) — deck-only; on mobile both planes stack and scroll. */
 	.switch { display: none; gap: 0; margin: 0; border: 1px solid var(--line); width: max-content; }
 	.switch-btn {
@@ -460,7 +452,7 @@ import { reveal } from '$lib/actions/reveal';
 			transform: translateY(calc(var(--plane) * -100%));
 			transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 		}
-		.plane { flex: 0 0 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; overflow: hidden; padding-top: 8rem; }
+		.plane { flex: 0 0 100%; height: 100%; display: flex; flex-direction: column; justify-content: safe center; overflow-x: hidden; overflow-y: auto; padding-top: 8rem; }
 
 		.rail-track {
 			flex-direction: row; flex: 0 0 auto; width: calc(var(--n) * 100%);
@@ -480,5 +472,8 @@ import { reveal } from '$lib/actions/reveal';
 	@media (prefers-reduced-motion: reduce) {
 		.back, .sheet-inner { animation: none; }
 		.deck, .rail-track, .card, .nav-btn, .jump, .switch-btn, .tab { transition: none; }
+	}
+	@media not all and (min-width: 1024px) and (min-height: 640px) {
+		.page { padding-bottom: max(7.5rem, env(safe-area-inset-bottom)); }
 	}
 </style>

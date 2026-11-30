@@ -2,8 +2,6 @@ import { asc, desc, eq, sql } from 'drizzle-orm';
 import { db } from './db';
 import { projects, type NewProject, type Project } from './db/schema';
 
-// Server-only. Never import into client code.
-
 /** All projects for the admin list: featured first, then rank, then oldest. */
 export function listAll(): Promise<Project[]> {
 	return db

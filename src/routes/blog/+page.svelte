@@ -1,6 +1,6 @@
 <script lang="ts">
 	// /blog — editorial scroll index. Normal vertical scroll (NOT the /work deck).
-	// Hairline-separated rows: mono date, Syne title link, dimmed excerpt.
+	// Hairline-separated rows: mono date, display-font title link, dimmed excerpt.
 	import { fmtDate } from '$lib/date';
 	import { reveal } from '$lib/actions/reveal';
 	import type { PageData } from './$types';
@@ -13,7 +13,7 @@
 
 <svelte:head>
 	<title>Blog | Abdul Jawad Azizi</title>
-	<meta name="description" content="Writing by Abdul Jawad Azizi, notes on building and shipping full-stack products." />
+	<meta name="description" content="Writing by Abdul Jawad Azizi, notes on building and shipping full stack products." />
 </svelte:head>
 
 <main id="main-content" class="page text-[var(--ink)]">
@@ -63,6 +63,9 @@
 		left: 2.5rem;
 		z-index: 20;
 		padding: 0.25rem 0;
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
 	}
 	.back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -149,5 +152,8 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.title, .title::after { transition: none; }
+	}
+	@media not all and (min-width: 1024px) and (min-height: 640px) {
+		.page { padding-bottom: max(7.5rem, env(safe-area-inset-bottom)); }
 	}
 </style>

@@ -15,6 +15,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		for (const p of projects) entries.push({ path: `/work/${p.id}`, lastmod: p.updatedAt });
 	} catch (err) {
 		console.error('sitemap load failed', err);
+		return new Response('Service unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
 	}
 	const body = entries
 		.map((e) => {

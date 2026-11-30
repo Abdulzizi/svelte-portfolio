@@ -8,7 +8,7 @@ import * as schema from './schema';
 // module — the Pool only attempts to connect when a query actually runs.
 const pool = new pg.Pool({
 	connectionString: env.DATABASE_URL,
-	max: 1,
+	max: 3,
 	connectionTimeoutMillis: 5000
 });
 // shortcut: session pooler only (port 5432) — prepared statements stay ON, which

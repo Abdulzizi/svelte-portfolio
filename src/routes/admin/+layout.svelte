@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
+	import './admin.css';
 	import type { Snippet } from 'svelte';
 
 	let { children }: { children: Snippet } = $props();
 
 	// Login page owns its own centered layout — skip the admin chrome there.
-	let showChrome = $derived($page.url.pathname !== '/admin/login');
+	let showChrome = $derived(page.url.pathname !== '/admin/login');
 
 	const sections = [
 		{ href: '/admin', label: 'Dashboard' },
@@ -26,19 +27,19 @@
 	<div class="shell">
 		<header class="bar">
 			<span class="brand font-mono">ADMIN</span>
-			<nav class="sections">
+			<nav class="sections" aria-label="Admin sections">
 				{#each sections as sec (sec.href)}
 					<a
 						href={sec.href}
 						class="link nav font-mono"
-						class:active={isActive(sec.href, $page.url.pathname)}
-						aria-current={isActive(sec.href, $page.url.pathname) ? 'page' : undefined}
+						class:active={isActive(sec.href, page.url.pathname)}
+						aria-current={isActive(sec.href, page.url.pathname) ? 'page' : undefined}
 					>
 						{sec.label}
 					</a>
 				{/each}
 			</nav>
-			<nav class="links">
+			<nav class="links" aria-label="Site">
 				<a href="/" class="link font-mono">View site</a>
 				<form method="POST" action="/admin?/logout">
 					<button type="submit" class="link logout font-mono">Log out</button>
@@ -85,7 +86,6 @@
 		gap: 0.5rem 1.75rem;
 	}
 	.nav {
-		font-size: 0.8125rem;
 		padding-bottom: 0.25rem;
 		border-bottom: 1px solid transparent;
 	}
@@ -116,9 +116,5 @@
 		max-width: 60rem;
 		margin: 0 auto;
 		padding: 2rem 1.25rem 4rem;
-	}
-	:where(a, button):focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 </style>

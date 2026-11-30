@@ -7,7 +7,6 @@
 	<h1 class="sr-only">Abdul Jawad Azizi</h1>
 
 	<div class="grid-wrap min-h-[100dvh] z-0">
-		<!-- All four panels are real routes now. -->
 		{#each ['work', 'connect', 'about', 'blog'] as p, i}
 			<a href={`/${p}`} id={p} data-cursor="VIEW" class="grid-section relative flex items-center justify-center border-[1px] border-[var(--line)] p-6 lg:p-12" style="--d: {i * 70}ms">
 				<h2 class="grid-title font-hand tracking-tight">{p}</h2>
@@ -23,7 +22,7 @@
 	.grid-section { animation: panel-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0ms); }
 	.grid-wrap:has(.grid-section:focus-visible) .grid-section:not(:focus-visible) { flex: 0.7 1 35%; opacity: 0.7; }
 	.grid-section:focus-visible { flex: 1.6 1 60%; z-index: 5; background-color: var(--surface); outline: 2px solid var(--accent); outline-offset: -4px; }
-	.grid-title { font-size: clamp(2.25rem, 6vw, 5rem); line-height: 1; text-transform: uppercase; font-weight: 500; transition: color 0.35s ease, font-weight 0.35s ease; position: relative; }
+	.grid-title { font-size: clamp(2.25rem, 6vw, 5rem); line-height: 1; text-transform: uppercase; font-weight: 500; transition: color 0.35s ease; position: relative; }
 	/* Signature detail: accent underline grows from the left on hover/focus. */
 	.grid-title::after {
 		content: ""; position: absolute; left: 0; bottom: -0.15em; height: 2px; width: 100%;
@@ -41,7 +40,6 @@
 		to { opacity: 1; transform: none; }
 	}
 
-	/* caveman: hover only on real-hover devices; touch >=1024px no sticky hover. */
 	@media (hover: hover) and (pointer: fine) {
 		.grid-wrap:has(.grid-section:hover) .grid-section:not(:hover) { flex: 0.7 1 35%; opacity: 0.7; }
 		.grid-section:hover { flex: 1.6 1 60%; z-index: 5; background-color: var(--surface); }

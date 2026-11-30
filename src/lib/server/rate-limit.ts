@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { and, count, eq, gte, lt, sql } from 'drizzle-orm';
+import { and, count, eq, gte, sql } from 'drizzle-orm';
 import { db } from './db';
 import { rateLimits } from './db/schema';
 
@@ -24,10 +24,9 @@ export function clientKey(event: Pick<RequestEvent, 'getClientAddress' | 'reques
 	}
 }
 
-export async function checkRateLimit(bucket: string, max: number, windowMs: number): Promise<boolean> {
-	let allowed: boolean;
+export async function checkRateLimit(bucket: string, max: number, windowMs: number, failOpen = false): Promise<boolean> {
 	try {
-		allowed = await db.transaction(async (tx) => {
+		return await db.transaction(async (tx) => {
 			await tx.execute(sql`set local lock_timeout = '2s'`);
 			await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${bucket}), hashtext(${bucket} || ':2'))`);
 			const since = new Date(Date.now() - windowMs);
@@ -41,14 +40,6 @@ export async function checkRateLimit(bucket: string, max: number, windowMs: numb
 		});
 	} catch (e) {
 		console.error('rate-limit: db error', e instanceof Error ? e.message : 'unknown');
-		return false;
+		return failOpen;
 	}
-	if (allowed) {
-		try {
-			await db.delete(rateLimits).where(lt(rateLimits.createdAt, new Date(Date.now() - 86_400_000)));
-		} catch (e) {
-			console.error('rate-limit: cleanup error', e instanceof Error ? e.message : 'unknown');
-		}
-	}
-	return allowed;
 }

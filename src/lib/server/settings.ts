@@ -19,7 +19,8 @@ export async function getSettings(): Promise<Values> {
 		if (!row) return defaults;
 		const { id, updatedAt, ...rest } = row;
 		return { ...defaults, ...rest };
-	} catch {
+	} catch (e) {
+		console.error('settings: load failed', e instanceof Error ? e.message : 'unknown');
 		return defaults;
 	}
 }

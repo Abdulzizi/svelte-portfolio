@@ -2,9 +2,6 @@ import sanitizeHtml from 'sanitize-html';
 import { env } from '$env/dynamic/private';
 import { SANITIZE_TAGS, SANITIZE_ATTRS } from '$lib/sanitize-allowlist';
 
-// Server-only. Runs on EVERY body save before it touches the DB (stored-XSS guard).
-// Never import into client code.
-
 // Conservative allowlist: inline emphasis + lists + h2/h3 + links only.
 // No script/style/img/iframe, no on* handlers, no inline styles.
 const OPTIONS: sanitizeHtml.IOptions = {

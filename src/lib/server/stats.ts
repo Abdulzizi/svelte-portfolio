@@ -10,7 +10,7 @@ const MAX_OBJECTS = 300;
 const PAGE = 100;
 const TTL = 60_000;
 
-let cache: { at: number; value: Storage } | null = null;
+let cache: { at: number; value: Storage | null } | null = null;
 
 export async function safe<T>(p: Promise<T>): Promise<Stat<T>> {
 	try {
@@ -87,8 +87,16 @@ async function listStorage(): Promise<Storage> {
 }
 
 export async function storageUsed(): Promise<Storage> {
-	if (cache && Date.now() - cache.at < TTL) return cache.value;
-	const value = await listStorage();
-	cache = { at: Date.now(), value };
-	return value;
+	if (cache && Date.now() - cache.at < TTL) {
+		if (cache.value) return cache.value;
+		throw new Error('storage unavailable');
+	}
+	try {
+		const value = await listStorage();
+		cache = { at: Date.now(), value };
+		return value;
+	} catch (e) {
+		cache = { at: Date.now(), value: null };
+		throw e;
+	}
 }

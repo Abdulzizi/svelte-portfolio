@@ -57,7 +57,7 @@
 
 <div class="relative">
 	{#if !isAdmin}
-		{#if page.route.id !== '/blog/[slug]'}
+		{#if page.route.id !== '/blog/[slug]' && page.route.id !== '/about'}
 			<AsciiBackdrop />
 		{/if}
 		<Marquee axis="x" position="top" />

@@ -1,9 +1,7 @@
 <script lang="ts">
 	import { cubicOut } from 'svelte/easing';
 	import { magnetic } from '$lib/actions/magnetic';
-	// Flips data-theme and persists to localStorage under the key app.html reads on load.
-	// SSR/prerender: start from the attribute the inline script already set, so no flash.
-	const KEY = 'aj-theme';
+	import { toggleTheme } from '$lib/theme';
 
 	let theme = $state<'light' | 'dark'>('dark');
 
@@ -31,23 +29,17 @@
 	}
 
 	function toggle() {
-		theme = theme === 'dark' ? 'light' : 'dark';
-		document.documentElement.dataset.theme = theme;
-		try {
-			localStorage.setItem(KEY, theme);
-		} catch {
-			// Private mode / storage blocked: theme still flips for this session.
-		}
+		theme = toggleTheme();
 	}
 </script>
 
 <button
 	type="button"
-	class="toggle font-mono"
+	class="chrome-toggle font-mono"
 	data-chrome
 	use:magnetic
 	onclick={toggle}
-	aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+	aria-label="Light theme"
 	aria-pressed={theme === 'light'}
 >
 	{#if theme === 'dark'}
@@ -72,27 +64,5 @@
 </button>
 
 <style>
-	.toggle {
-		position: fixed; z-index: 40;
-		right: max(2.25rem, env(safe-area-inset-right));
-		bottom: max(2.25rem, env(safe-area-inset-bottom));
-		display: flex; align-items: center; justify-content: center;
-		width: 2.75rem; height: 2.75rem;
-		border: 1px solid var(--line); background: var(--bg); color: var(--ink);
-		transition: color 0.2s ease, border-color 0.2s ease, opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-		view-transition-name: theme-toggle;
-	}
-	.toggle:hover { color: var(--accent); border-color: var(--accent); }
-	.toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-	@media (min-width: 1024px) and (min-height: 640px) {
-		.toggle {
-			right: max(2.75rem, env(safe-area-inset-right));
-			bottom: max(2.75rem, env(safe-area-inset-bottom));
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.toggle { transition: none; }
-	}
+	.chrome-toggle { view-transition-name: theme-toggle; }
 </style>

@@ -24,7 +24,6 @@ export const actions: Actions = {
 			return fail(400, { errors, values: projectFormValues(form) });
 		}
 
-		// Sanitize body on save (stored-XSS guard). Empty → null.
 		const isExp = parsed.data.kind === 'experience';
 		const body = isExp ? null : cleanBody(parsed.data.body);
 

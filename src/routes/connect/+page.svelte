@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { magnetic } from '$lib/actions/magnetic';
-		import type { ActionData, PageData } from './$types';
+	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -99,18 +99,24 @@
 				use:enhance={() => {
 					sending = true;
 					loader?.start('Sending');
-					return async ({ result, update }) => {
+					return async ({ result, update, formElement }) => {
 						await update({ reset: false });
 						sending = false;
-						if (result.type === 'success') loader?.reset();
-						else loader?.fail('Retry');
+						if (result.type === 'success') {
+							loader?.reset();
+							return;
+						}
+						loader?.fail('Retry');
+						await tick();
+						formElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
 					};
 				}}
 			>
 				<div class="row">
-					<label class="field">
-						<span>Name</span>
+					<div class="field">
+						<label for="f-name">Name</label>
 						<input
+							id="f-name"
 							name="name"
 							autocomplete="name"
 							required
@@ -119,11 +125,12 @@
 							aria-invalid={errors.name ? 'true' : undefined}
 							aria-describedby={errors.name ? 'err-name' : undefined}
 						/>
-						<small id="err-name" class="err">{errors.name ?? ''}</small>
-					</label>
-					<label class="field">
-						<span>Email</span>
+						<small id="err-name" class="err" role="alert">{errors.name ?? ''}</small>
+					</div>
+					<div class="field">
+						<label for="f-email">Email</label>
 						<input
+							id="f-email"
 							name="email"
 							type="email"
 							autocomplete="email"
@@ -133,12 +140,13 @@
 							aria-invalid={errors.email ? 'true' : undefined}
 							aria-describedby={errors.email ? 'err-email' : undefined}
 						/>
-						<small id="err-email" class="err">{errors.email ?? ''}</small>
-					</label>
+						<small id="err-email" class="err" role="alert">{errors.email ?? ''}</small>
+					</div>
 				</div>
-				<label class="field">
-					<span>Message</span>
+				<div class="field">
+					<label for="f-message">Message</label>
 					<textarea
+						id="f-message"
 						name="message"
 						rows="3"
 						required
@@ -146,8 +154,8 @@
 						aria-invalid={errors.message ? 'true' : undefined}
 						aria-describedby={errors.message ? 'err-message' : undefined}>{form?.values?.message ?? ''}</textarea
 					>
-					<small id="err-message" class="err">{errors.message ?? ''}</small>
-				</label>
+					<small id="err-message" class="err" role="alert">{errors.message ?? ''}</small>
+				</div>
 
 				<div class="sr-only" aria-hidden="true">
 					<label>Website <input name="website" tabindex="-1" autocomplete="off" /></label>
@@ -164,7 +172,7 @@
 			</form>
 		{/if}
 
-		<div bind:this={markBox} class="mark" aria-label="Abdul Jawad Azizi"></div>
+		<div bind:this={markBox} class="mark" role="img" aria-label="Abdul Jawad Azizi"></div>
 
 		<footer class="foot">
 			<p class="flex items-center gap-2 text-sm text-[var(--ink-dim)]">
@@ -181,7 +189,7 @@
 
 <style>
 	.page { padding: 6rem 2.5rem 3rem; min-height: 100dvh; display: flex; }
-	.back { position: absolute; top: 3rem; left: 2.5rem; z-index: 20; padding: 0.25rem 0; }
+	.back { position: absolute; top: 3rem; left: 2.5rem; z-index: 20; padding: 0.25rem 0; display: inline-flex; align-items: center; min-height: 2.75rem; }
 	.wrap { width: 100%; max-width: 78rem; margin: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
 	.title { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1; text-transform: uppercase; letter-spacing: -0.02em; margin-bottom: 1.5rem; }
 	.mail {
@@ -198,7 +206,7 @@
 	.row { display: grid; gap: 0.75rem; grid-template-columns: 1fr; }
 	.field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.875rem; color: var(--ink-dim); }
 	.field input, textarea {
-		background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+		background: var(--surface); color: var(--ink); border: 1px solid var(--field-border);
 		padding: 0.625rem 0.75rem; min-height: 2.75rem; font: inherit; font-size: 1rem; resize: vertical; width: 100%;
 	}
 	.field input:hover, textarea:hover { border-color: var(--ink-dim); }
@@ -221,4 +229,7 @@
 	@media (min-width: 640px) { .row { grid-template-columns: 1fr 1fr; } }
 	@media (min-width: 1024px) { .page { padding: 6rem 3rem 3rem; } .back { left: 3rem; } }
 	@media (prefers-reduced-motion: reduce) { .mail, .btn { transition: none; } }
+	@media not all and (min-width: 1024px) and (min-height: 640px) {
+		.page { padding-bottom: max(7.5rem, env(safe-area-inset-bottom)); }
+	}
 </style>

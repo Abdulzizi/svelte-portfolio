@@ -1,9 +1,15 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { MAX_IMAGE_BYTES } from '$lib/images';
 	import type { ActionData } from './$types';
 
 	let { form }: { form: ActionData } = $props();
-	let confirm = $state('');
+	let typed = $state('');
+	let restoring = $state(false);
+	let sizeError = $state('');
+
+	const error = $derived(sizeError || (form && 'error' in form ? form.error : ''));
+	const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 </script>
 
 <svelte:head>
@@ -18,6 +24,7 @@
 <section class="block">
 	<h2 class="lbl font-mono">Export</h2>
 	<p class="note">Projects, posts, story, messages and site settings as one JSON file.</p>
+	<p class="note">Backups include database rows only, not uploaded image files.</p>
 	<a class="btn font-mono" href="/admin/backup/export" download>Download backup</a>
 </section>
 
@@ -25,13 +32,15 @@
 	<h2 class="lbl font-mono">Restore</h2>
 	<p class="note">Max file size 4MB (platform limit).</p>
 
-	{#if form && 'error' in form && form.error}
-		<p class="err font-mono" role="alert">{form.error}</p>
+	{#if error}
+		<p class="err font-mono" role="alert">{error}</p>
 	{/if}
 	{#if form && 'counts' in form && form.counts}
 		<p class="ok font-mono" role="status">
-			Restored: {form.counts.projects} projects, {form.counts.posts} posts, {form.counts.storyChapters}
-			story chapters, {form.counts.messages} messages, {form.counts.siteSettings} site settings.
+			Restored: {count(form.counts.projects, 'project')}, {count(form.counts.posts, 'post')}, {count(
+				form.counts.storyChapters,
+				'story chapter'
+			)}, {count(form.counts.messages, 'message')}, {count(form.counts.siteSettings, 'site setting')}.
 		</p>
 	{/if}
 
@@ -39,28 +48,34 @@
 		method="POST"
 		action="?/restore"
 		enctype="multipart/form-data"
-		use:enhance={() =>
-			async ({ update }) => {
+		use:enhance={({ formData, cancel }) => {
+			const file = formData.get('file');
+			if (file instanceof File && file.size > MAX_IMAGE_BYTES) {
+				sizeError = 'File is larger than 4MB.';
+				cancel();
+				return;
+			}
+			sizeError = '';
+			restoring = true;
+			return async ({ update }) => {
 				await update({ reset: false });
-				confirm = '';
-			}}
+				typed = '';
+				restoring = false;
+			};
+		}}
 	>
 		<label class="field">
 			<span class="lbl font-mono">Backup file</span>
 			<input type="file" name="file" accept="application/json,application/gzip,.json,.gz" required />
 		</label>
 		<label class="field">
-			<span class="lbl font-mono">Mode</span>
-			<select name="mode">
-				<option value="merge">Merge (upsert by id)</option>
-			</select>
-		</label>
-		<label class="field">
 			<span class="lbl font-mono">Type RESTORE to confirm</span>
-			<input name="confirm" bind:value={confirm} autocomplete="off" />
+			<input name="confirm" bind:value={typed} autocomplete="off" />
 		</label>
 		<div>
-			<button type="submit" class="btn font-mono" disabled={confirm !== 'RESTORE'}>Restore</button>
+			<button type="submit" class="btn font-mono" disabled={typed !== 'RESTORE' || restoring}>
+				{restoring ? 'Restoring' : 'Restore'}
+			</button>
 		</div>
 	</form>
 </section>
@@ -90,12 +105,11 @@
 		font-size: 0.8125rem;
 		color: var(--ink-dim);
 	}
-	input,
-	select {
+	input {
 		width: 100%;
 		background: transparent;
 		color: var(--ink);
-		border: 1px solid var(--line);
+		border: 1px solid var(--field-border);
 		padding: 0.5rem 0.65rem;
 		font: inherit;
 	}
@@ -124,9 +138,5 @@
 	.btn:disabled {
 		opacity: 0.4;
 		cursor: not-allowed;
-	}
-	:where(a, button, input, select):focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 </style>

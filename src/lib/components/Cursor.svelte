@@ -282,6 +282,11 @@
 		transition: opacity 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 	}
 
+	:global(html[data-theme='light']) .label {
+		color: var(--ink);
+		text-shadow: none;
+	}
+
 	.big .label {
 		opacity: 1;
 	}

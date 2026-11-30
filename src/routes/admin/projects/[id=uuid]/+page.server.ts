@@ -29,7 +29,6 @@ export const actions: Actions = {
 		const existing = await getProject(params.id);
 		if (!existing) throw error(404, 'Project not found');
 
-		// Sanitize body on save (stored-XSS guard). Empty → null.
 		const isExp = parsed.data.kind === 'experience';
 		const body = isExp ? null : cleanBody(parsed.data.body);
 

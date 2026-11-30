@@ -1,8 +1,11 @@
 import { z } from 'zod';
+import { getTableColumns, sql } from 'drizzle-orm';
+import type { PgTable } from 'drizzle-orm/pg-core';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { db } from './db';
 import { projects, posts, storyChapters, siteSettings, messages } from './db/schema';
 import { sanitizeBody } from './sanitize';
+import { publicPrefix } from './uploads';
 import { LIMITS, httpsUrl, SLUG_RE } from '../validation';
 import { EMAIL_RE } from '../email';
 
@@ -11,6 +14,7 @@ const date = z.string().datetime({ offset: true }).transform((v) => new Date(v))
 const nullDate = date.nullable();
 const text = (max: number) => z.string().max(max);
 const nullText = (max: number) => z.string().max(max).nullable();
+const ownImage = (max: number) => nullText(max).transform((v) => (v?.startsWith(publicPrefix()) ? v : null));
 
 const project = z.strictObject({
 	id,
@@ -24,7 +28,7 @@ const project = z.strictObject({
 	problem: text(LIMITS.project.problem),
 	result: text(LIMITS.project.result),
 	body: nullText(LIMITS.project.body),
-	imagePath: nullText(LIMITS.project.imagePath),
+	imagePath: ownImage(LIMITS.project.imagePath),
 	featured: z.boolean(),
 	rank: z.number().int(),
 	createdAt: date,
@@ -39,7 +43,7 @@ const post = z.strictObject({
 		.regex(SLUG_RE),
 	excerpt: text(LIMITS.post.excerpt).min(1),
 	body: nullText(LIMITS.post.body),
-	coverImage: nullText(LIMITS.post.coverImage),
+	coverImage: ownImage(LIMITS.post.coverImage),
 	published: z.boolean(),
 	publishedAt: nullDate,
 	createdAt: date,
@@ -153,25 +157,33 @@ export function parseBackup(raw: string): { ok: true; data: { [K in BackupSectio
 	return { ok: true, data: out as never };
 }
 
+const CHUNK = 200;
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function upsert(tx: Tx, table: PgTable & { id: never }, rows: Record<string, unknown>[], updatedAt?: unknown) {
+	const cols = getTableColumns(table) as Record<string, { name: string }>;
+	const set = Object.fromEntries(
+		Object.entries(cols)
+			.filter(([key]) => key !== 'id')
+			.map(([key, col]) => [key, sql.raw(`excluded."${col.name}"`)])
+	);
+	const setWhere = updatedAt ? sql`excluded."updated_at" > ${updatedAt}` : undefined;
+	for (let i = 0; i < rows.length; i += CHUNK) {
+		await tx.insert(table).values(rows.slice(i, i + CHUNK) as never).onConflictDoUpdate({ target: table.id as never, set, setWhere });
+	}
+}
+
+const cleanRows = <T extends { body: string | null }>(rows: T[]) =>
+	rows.map((r) => ({ ...r, body: r.body ? sanitizeBody(r.body) || null : null }));
+
 export async function restoreMerge(data: Extract<ReturnType<typeof parseBackup>, { ok: true }>['data']): Promise<RestoreCounts> {
 	await db.transaction(async (tx) => {
-		for (const { id: rid, ...rest } of data.projects) {
-			const row = { ...rest, body: rest.body ? sanitizeBody(rest.body) || null : null };
-			await tx.insert(projects).values({ id: rid, ...row }).onConflictDoUpdate({ target: projects.id, set: row });
-		}
-		for (const { id: rid, ...rest } of data.posts) {
-			const row = { ...rest, body: rest.body ? sanitizeBody(rest.body) || null : null };
-			await tx.insert(posts).values({ id: rid, ...row }).onConflictDoUpdate({ target: posts.id, set: row });
-		}
-		for (const { id: rid, ...row } of data.storyChapters) {
-			await tx.insert(storyChapters).values({ id: rid, ...row }).onConflictDoUpdate({ target: storyChapters.id, set: row });
-		}
-		for (const { id: rid, ...row } of data.messages) {
-			await tx.insert(messages).values({ id: rid, ...row }).onConflictDoUpdate({ target: messages.id, set: row });
-		}
-		for (const { id: rid, ...row } of data.siteSettings) {
-			await tx.insert(siteSettings).values({ id: rid, ...row }).onConflictDoUpdate({ target: siteSettings.id, set: row });
-		}
+		await upsert(tx, projects as never, cleanRows(data.projects), projects.updatedAt);
+		await upsert(tx, posts as never, cleanRows(data.posts), posts.updatedAt);
+		await upsert(tx, storyChapters as never, data.storyChapters, storyChapters.updatedAt);
+		await upsert(tx, messages as never, data.messages);
+		await upsert(tx, siteSettings as never, data.siteSettings, siteSettings.updatedAt);
 	});
 	return {
 		projects: data.projects.length,

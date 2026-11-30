@@ -2,7 +2,11 @@
 	import { MAX_IMAGE_BYTES } from '$lib/images';
 	import { onMount } from 'svelte';
 
-	let { name = 'body', value = '' }: { name?: string; value?: string } = $props();
+	let {
+		name = 'body',
+		value = '',
+		ariaLabel = 'Body'
+	}: { name?: string; value?: string; ariaLabel?: string } = $props();
 
 	// Mirrored into a hidden input so it posts with the form.
 	// svelte-ignore state_referenced_locally -- initial value is the intent
@@ -11,10 +15,6 @@
 	let active = $state<Record<string, boolean>>({});
 
 	let element: HTMLDivElement;
-	// caveman: `any` for the TipTap Editor instance — types live behind a dynamic
-	// import that must stay out of the module graph so TipTap never enters a public
-	// bundle. Upgrade to the real type with `import type { Editor }` if a typed-only
-	// import is proven tree-shaken from client chunks.
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let editor: any = null;
 
@@ -56,6 +56,9 @@
 					Image
 				],
 				content: value,
+				editorProps: {
+					attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': ariaLabel }
+				},
 				onUpdate: ({ editor: ed }) => {
 					html = ed.getHTML();
 					syncActive();
@@ -92,7 +95,8 @@
 			imageError = 'Image must be 4 MB or smaller.';
 			return;
 		}
-		const alt = window.prompt('Alt text (describe the image):') ?? '';
+		const alt = window.prompt('Alt text (describe the image):');
+		if (alt === null) return;
 		uploading = true;
 		try {
 			const body = new FormData();
@@ -117,7 +121,17 @@
 		}
 		const url = window.prompt('Link URL (http/https/mailto):');
 		if (!url) return;
-		editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+		let href: string;
+		try {
+			const parsed = new URL(url);
+			if (!['http:', 'https:', 'mailto:'].includes(parsed.protocol)) throw new Error();
+			href = parsed.href;
+		} catch {
+			imageError = 'Link must be a valid http, https or mailto URL.';
+			return;
+		}
+		imageError = '';
+		editor.chain().focus().extendMarkRange('link').setLink({ href }).run();
 		syncActive();
 	}
 </script>
@@ -170,7 +184,7 @@
 	.editor {
 		display: flex;
 		flex-direction: column;
-		border: 1px solid var(--line);
+		border: 1px solid var(--field-border);
 	}
 	.toolbar {
 		display: flex;

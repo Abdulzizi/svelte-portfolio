@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { actionError } from '$lib/components/admin/enhance';
 	import { fmtDate } from '$lib/date';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
+
+	let err = $state('');
+	let publishing = $state<string | null>(null);
 
 	const na = 'n/a';
 	const mb = (n: number) => (n / 1048576).toFixed(n < 104858 ? 2 : 1);
@@ -56,7 +60,7 @@
 	{#each tiles as t (t.label)}
 		<li class="tile">
 			{#if t.href}
-				<a href={t.href} class="num font-hand font-extrabold">{t.value}</a>
+				<a href={t.href} class="num font-hand font-extrabold" aria-label={`${t.label}: ${t.value}`}>{t.value}</a>
 			{:else}
 				<span class="num font-hand font-extrabold" class:small={t.small}>{t.value}</span>
 			{/if}
@@ -87,14 +91,26 @@
 	{#if data.drafts.length === 0}
 		<p class="empty font-mono">No drafts.</p>
 	{:else}
+		{#if err}<p class="err font-mono" role="alert">{err}</p>{/if}
 		<ul class="rows">
 			{#each data.drafts as d (d.id)}
 				<li class="row">
 					<a href={`/admin/posts/${d.id}`} class="title">{d.title}</a>
 					<a href={`/admin/posts/${d.id}`} class="act font-mono">Edit</a>
-					<form method="POST" action="?/publish" use:enhance>
+					<form
+						method="POST"
+						action="?/publish"
+						use:enhance={() => {
+							publishing = d.id;
+							return async ({ result, update }) => {
+								err = actionError(result);
+								await update();
+								publishing = null;
+							};
+						}}
+					>
 						<input type="hidden" name="id" value={d.id} />
-						<button type="submit" class="pub font-mono">Publish</button>
+						<button type="submit" class="pub font-mono" disabled={publishing === d.id}>Publish</button>
 					</form>
 				</li>
 			{/each}
@@ -103,29 +119,10 @@
 </section>
 
 <style>
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 1rem;
-		margin-bottom: 2rem;
-	}
 	.quick {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.75rem;
-	}
-	.new {
-		border: 1px solid var(--accent);
-		color: var(--accent);
-		padding: 0.5rem 1.25rem;
-		white-space: nowrap;
-		transition: background-color 0.2s ease, color 0.2s ease;
-	}
-	.new:hover {
-		background: var(--accent);
-		color: var(--bg);
 	}
 	.tiles {
 		list-style: none;
@@ -169,17 +166,6 @@
 	.sect {
 		margin: 0 0 0.75rem;
 		font-weight: 400;
-	}
-	.empty {
-		font-size: 0.8125rem;
-		letter-spacing: 0.1em;
-		color: var(--ink-dim);
-	}
-	.rows {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		border-top: 1px solid var(--line);
 	}
 	.row {
 		display: flex;
@@ -228,12 +214,11 @@
 		padding: 0.25rem 0.75rem;
 		transition: background-color 0.2s ease, color 0.2s ease;
 	}
-	.pub:hover {
+	.pub:disabled {
+		opacity: 0.5;
+	}
+	.pub:hover:not(:disabled) {
 		background: var(--accent);
 		color: var(--bg);
-	}
-	:where(a, button):focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 </style>

@@ -64,7 +64,7 @@
 				<div class="entry">
 					<p class="when font-mono">{field('year')}</p>
 					<div>
-						<h2 class="co font-hand font-extrabold">{field('company') || field('title')}</h2>
+						<p class="co font-hand font-extrabold">{field('company') || field('title')}</p>
 						<p class="xrole font-mono">{field('role')}</p>
 						<ul class="outcomes">
 							{#each lines(field('impact')) as line}<li>{line}</li>{/each}
@@ -76,7 +76,7 @@
 				</div>
 			{:else}
 				<article class="case">
-					<h2 class="title font-hand font-extrabold">{field('title')}</h2>
+					<p class="title font-hand font-extrabold">{field('title')}</p>
 					<dl class="meta font-mono">
 						<div><dt>Role</dt><dd>{field('role')}</dd></div>
 						<div><dt>Year</dt><dd>{field('year')}</dd></div>
@@ -84,9 +84,9 @@
 					<ul class="chips font-mono">
 						{#each list(field('stack')) as s}<li>{s}</li>{/each}
 					</ul>
-					<section class="sec"><h3 class="font-mono">Problem</h3><p>{field('problem')}</p></section>
-					<section class="sec"><h3 class="font-mono">Impact</h3><p class="impact">{field('impact')}</p></section>
-					<section class="sec"><h3 class="font-mono">Result</h3><p>{field('result')}</p></section>
+					<section class="sec"><p class="font-mono">Problem</p><p>{field('problem')}</p></section>
+					<section class="sec"><p class="font-mono">Impact</p><p class="impact">{field('impact')}</p></section>
+					<section class="sec"><p class="font-mono">Result</p><p>{field('result')}</p></section>
 					{#if bodyHtml}<div class="body">{@html bodyHtml}</div>{/if}
 				</article>
 			{/if}
@@ -201,7 +201,7 @@
 		border-top: 1px solid var(--line);
 		margin-top: 1rem;
 	}
-	.sec h3 {
+	.sec > p:first-child {
 		font-size: 0.7rem;
 		letter-spacing: 0.2em;
 		text-transform: uppercase;

@@ -3,14 +3,12 @@
 	import type { Renderer, Program, Mesh, Texture } from 'ogl';
 	import { motionOff } from '$lib/motion-pref.svelte';
 
-	let { src = '', alt, class: cls = '' }: { src?: string; alt: string; class?: string } = $props();
+	let { src = '', alt, class: cls = '', eager = false }: { src?: string; alt: string; class?: string; eager?: boolean } = $props();
 
-	let generated = $state('');
-	let useGenerated = $state(false);
-	const shown = $derived(!src || useGenerated ? generated : src);
+	const shown = $derived(src);
 
-	let wrap: HTMLDivElement;
-	let canvas: HTMLCanvasElement;
+	let wrap = $state<HTMLDivElement>();
+	let canvas = $state<HTMLCanvasElement>();
 	let active = $state(false);
 	let hovering = false;
 	
@@ -41,62 +39,6 @@
 			gl_FragColor = texture2D(tMap, uv);
 		}
 	`;
-
-	function makeTexture() {
-		const css = getComputedStyle(document.documentElement);
-		const v = (n: string, d: string) => css.getPropertyValue(n).trim() || d;
-		const bg = v('--bg', '#0a0a08');
-		const surface = v('--surface', '#11110e');
-		const ink = v('--ink', '#f2f0e4');
-		const accent = v('--accent', '#4ade80');
-		const c = document.createElement('canvas');
-		c.width = 960;
-		c.height = 540;
-		const g = c.getContext('2d');
-		if (!g) return '';
-		const grad = g.createLinearGradient(0, 0, 960, 540);
-		grad.addColorStop(0, surface);
-		grad.addColorStop(1, bg);
-		g.fillStyle = grad;
-		g.fillRect(0, 0, 960, 540);
-		g.globalAlpha = 0.35;
-		g.strokeStyle = ink;
-		g.lineWidth = 1;
-		for (let x = 0; x <= 960; x += 40) {
-			g.beginPath();
-			g.moveTo(x, 0);
-			g.lineTo(x, 540);
-			g.stroke();
-		}
-		for (let y = 0; y <= 540; y += 40) {
-			g.beginPath();
-			g.moveTo(0, y);
-			g.lineTo(960, y);
-			g.stroke();
-		}
-		g.globalAlpha = 0.9;
-		g.strokeStyle = accent;
-		g.lineWidth = 3;
-		for (let r = 40; r < 420; r += 40) {
-			g.beginPath();
-			g.arc(480, 270, r, 0, Math.PI * 2);
-			g.stroke();
-		}
-		g.fillStyle = accent;
-		g.beginPath();
-		g.arc(480, 270, 14, 0, Math.PI * 2);
-		g.fill();
-		return c.toDataURL('image/png');
-	}
-
-	$effect(() => {
-		src;
-		useGenerated = false;
-	});
-
-	$effect(() => {
-		if (!generated && (!src || useGenerated)) generated = makeTexture();
-	});
 
 	function unsupported() {
 		return !shown || dead || motionOff() || matchMedia('(hover: none)').matches;
@@ -193,7 +135,7 @@
 			}
 			let renderer: Renderer;
 			try {
-				renderer = new Renderer({ canvas, alpha: true, dpr: Math.min(devicePixelRatio, 2) });
+				renderer = new Renderer({ canvas: canvas!, alpha: true, dpr: Math.min(devicePixelRatio, 2) });
 			} catch {
 				dead = true;
 				return;
@@ -220,12 +162,12 @@
 			});
 			const mesh = new Mesh(ctx, { geometry: new Triangle(ctx), program });
 			const resize = () => {
-				renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+				renderer.setSize(wrap!.clientWidth, wrap!.clientHeight);
 				program.uniforms.uRes.value = [renderer.width * renderer.dpr, renderer.height * renderer.dpr];
 			};
 			resize();
 			const ro = new ResizeObserver(resize);
-			ro.observe(wrap);
+			ro.observe(wrap!);
 			t0 = performance.now();
 			rig = { src: url, renderer, program, mesh, texture, ro };
 		} finally {
@@ -234,6 +176,7 @@
 	}
 
 	function move(e: PointerEvent) {
+		if (!wrap) return;
 		const b = wrap.getBoundingClientRect();
 		if (!b.width || !b.height) return;
 		target[0] = (e.clientX - b.left) / b.width;
@@ -257,6 +200,8 @@
 	}
 
 	$effect(() => {
+		if (!canvas) return;
+		const c = canvas;
 		const onLost = (e: Event) => {
 			e.preventDefault();
 			dead = true;
@@ -267,11 +212,11 @@
 			rig = null;
 			dead = false;
 		};
-		canvas.addEventListener('webglcontextlost', onLost);
-		canvas.addEventListener('webglcontextrestored', onRestored);
+		c.addEventListener('webglcontextlost', onLost);
+		c.addEventListener('webglcontextrestored', onRestored);
 		return () => {
-			canvas.removeEventListener('webglcontextlost', onLost);
-			canvas.removeEventListener('webglcontextrestored', onRestored);
+			c.removeEventListener('webglcontextlost', onLost);
+			c.removeEventListener('webglcontextrestored', onRestored);
 		};
 	});
 
@@ -281,10 +226,12 @@
 	});
 </script>
 
-<div bind:this={wrap} class="distort {cls}" onpointerenter={enter} onpointerleave={leave} onpointermove={move} role="presentation">
-	{#if shown}<img src={shown} {alt} width="960" height="540" loading="lazy" onerror={() => (useGenerated = true)} />{/if}
-	<canvas bind:this={canvas} aria-hidden="true" class:on={active}></canvas>
-</div>
+{#if shown}
+	<div bind:this={wrap} class="distort {cls}" onpointerenter={enter} onpointerleave={leave} onpointermove={move} role="presentation">
+		<img src={shown} {alt} width="960" height="540" loading={eager ? undefined : 'lazy'} fetchpriority={eager ? 'high' : undefined} />
+		<canvas bind:this={canvas} aria-hidden="true" class:on={active}></canvas>
+	</div>
+{/if}
 
 <style>
 	.distort { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; }

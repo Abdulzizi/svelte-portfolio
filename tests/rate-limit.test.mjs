@@ -45,7 +45,7 @@ test('advisory lock is taken before the count and the insert', async () => {
 	stored = 0;
 
 	assert.equal(await checkRateLimit('contact', 5, 60_000), true);
-	assert.deepEqual(order, ['lock', 'lock', 'count', 'insert', 'delete']);
+	assert.deepEqual(order, ['lock', 'lock', 'count', 'insert']);
 	assert.match(executed[0], /lock_timeout/);
 	assert.ok(executed.some((s) => /pg_advisory_xact_lock/.test(s)));
 	assert.equal(inserts.at(-1).bucket, 'contact');
@@ -63,7 +63,6 @@ test('max calls pass and the next call is denied without inserting', async () =>
 	assert.equal(stored, 3);
 	assert.equal(inserts.length, 3);
 	assert.deepEqual(order.slice(-2), ['lock', 'count']);
-	assert.equal(order.filter((k) => k === 'delete').length, 3);
 });
 
 const key = (ip) => clientKey({ request: new Request('http://x', { headers: { 'x-forwarded-for': ip } }), getClientAddress: () => ip });

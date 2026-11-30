@@ -5,6 +5,17 @@ type Options = { selector?: string; stagger?: number };
 
 const ATTRS = ['data-reveal', 'data-reveal-children', 'data-reveal-stacked', 'data-reveal-stacked-children'];
 
+let refreshQueued = false;
+
+function queueRefresh(refresh: () => void) {
+	if (refreshQueued) return;
+	refreshQueued = true;
+	requestAnimationFrame(() => {
+		refreshQueued = false;
+		refresh();
+	});
+}
+
 export function reveal(node: HTMLElement, options: Options = {}) {
 	let cleanup = () => {};
 	let alive = true;
@@ -44,7 +55,7 @@ export function reveal(node: HTMLElement, options: Options = {}) {
 					}
 				)
 		});
-		ScrollTrigger.refresh();
+		queueRefresh(() => ScrollTrigger.refresh());
 		cleanup = () => {
 			triggers.forEach((t) => t.kill());
 			gsap.killTweensOf(els);

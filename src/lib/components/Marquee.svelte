@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { loadTicker, ticker } from '$lib/ticker.svelte';
-	import { jakartaTime } from '$lib/date';
+	import { startClock, ticker } from '$lib/ticker.svelte';
 
 	const TAGLINE = ['FULL STACK DEVELOPER', 'DATA SCIENCE', 'CLEAN INTERFACES', 'TYPE DESIGN', 'RELIABLE SYSTEMS', 'ROBUST SYSTEM'];
 	const SPEED = 40; // px per second
@@ -11,25 +10,12 @@
 	let bar = $state<HTMLElement>();
 	let track = $state<HTMLElement>();
 	let count = $state(1);
-	let now = $state('');
 
 	const text = $derived(
-		` ${[...TAGLINE, ...(now ? [`${now} JAKARTA`] : []), ...(ticker.post ? [`NEW: ${ticker.post}`] : []), ...(ticker.github ? [ticker.github] : [])].join(' · ')} · `
+		` ${[...TAGLINE, `${ticker.time} JAKARTA`, ...(ticker.post ? [`NEW: ${ticker.post}`] : []), ...(ticker.github ? [ticker.github] : [])].join(' · ')} · `
 	);
 
-	function tick() {
-		now = jakartaTime();
-	}
-
-	onMount(() => {
-		tick();
-		loadTicker();
-		const id = setInterval(() => {
-			tick();
-			loadTicker();
-		}, 60_000);
-		return () => clearInterval(id);
-	});
+	onMount(() => startClock());
 
 	const barClass = $derived(
 		axis === 'x'
@@ -81,7 +67,7 @@
 >
 	<div class="track" class:vertical={axis === 'y'} bind:this={track}>
 		{#each Array(count) as _, i (i)}
-			<span class="font-mono uppercase tracking-[0.1em] whitespace-pre {textClass}">{text}</span>
+			<span class="font-mono uppercase tabular-nums tracking-[0.1em] whitespace-pre {textClass}">{text}</span>
 		{/each}
 	</div>
 </div>

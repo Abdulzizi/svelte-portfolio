@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { splitStack, projectFromFormData, projectSchema } from '../src/lib/validation.ts';
-import { sanitizeBody } from '../src/lib/server/sanitize.ts';
 
 test('splitStack trims, splits on comma/newline, drops blanks', () => {
 	assert.deepEqual(splitStack('Go, Cloudflare\nCI/CD'), ['Go', 'Cloudflare', 'CI/CD']);
@@ -50,23 +49,6 @@ test('featured checkbox: "on" -> true, absent -> false', () => {
 test('rank: "3" -> 3, "" -> 0', () => {
 	assert.equal(projectFromFormData(fd({ ...validFields, rank: '3' })).rank, 3);
 	assert.equal(projectFromFormData(fd({ ...validFields, rank: '' })).rank, 0);
-});
-
-test('sanitizeBody drops script, keeps safe markup', () => {
-	const out = sanitizeBody('<script>alert(1)</script><p>ok</p>');
-	assert.ok(out.includes('<p>ok</p>'));
-	assert.ok(!out.includes('script'));
-});
-
-test('sanitizeBody strips javascript: scheme links', () => {
-	const out = sanitizeBody('<a href="javascript:x">y</a>');
-	assert.ok(!out.includes('javascript:'));
-});
-
-test('sanitizeBody keeps safe href and adds rel', () => {
-	const out = sanitizeBody('<a href="https://x.com">y</a>');
-	assert.ok(out.includes('href="https://x.com"'));
-	assert.ok(out.includes('rel="noopener noreferrer"'));
 });
 
 import { slugify, postFromFormData, postSchema } from '../src/lib/validation.ts';

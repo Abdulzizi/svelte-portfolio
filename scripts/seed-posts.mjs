@@ -1,6 +1,3 @@
-// Seed sample blog posts so /blog renders with real content. Idempotent by slug
-// (re-running skips existing). 10 PUBLISHED posts + keeps any existing draft.
-// Run: node --env-file=.env scripts/seed-posts.mjs
 import pg from 'pg';
 
 const RICH = `
@@ -13,7 +10,6 @@ const RICH = `
 <p>Ship small, verify, repeat.</p>
 `;
 
-// publishedAt offsets in days ago; newest first in the list.
 const posts = [
 	{ slug: 'rebuilding-without-downtime', title: 'Rebuilding a 19M-user platform without downtime', excerpt: 'How versioned cache invalidation and edge caching let us replace the engine mid-flight — no maintenance window.', body: RICH, days: 3 },
 	{ slug: 'edge-caching-notes', title: 'Edge caching: the parts nobody warns you about', excerpt: 'Cache keys, invalidation races, and why "just add a CDN" is where the real work starts.', body: '<p>A cache is a promise you make to the future. Break it carefully.</p><h2>Keys</h2><p>Most bugs are key-design bugs.</p>', days: 9 },
@@ -40,7 +36,7 @@ for (const p of posts) {
 	const publishedAt = new Date(Date.now() - p.days * 86_400_000);
 	await pool.query(
 		`insert into posts (title, slug, excerpt, body, published, published_at, created_at)
-		 values ($1,$2,$3,$4,true,$5,$5)`,
+		 values ($1,$2,$3,$4,false,$5,$5)`,
 		[p.title, p.slug, p.excerpt, p.body, publishedAt]
 	);
 	inserted++;

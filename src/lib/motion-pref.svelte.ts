@@ -30,9 +30,7 @@ class MotionPref {
 		apply(this.off);
 		try {
 			localStorage.setItem(KEY, this.off ? 'off' : 'on');
-		} catch {
-			return;
-		}
+		} catch {}
 	}
 }
 

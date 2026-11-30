@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { postFormValues, postFromFormData, postSchema } from '$lib/validation';
 import type { PostErrors } from '$lib/validation';
-import { deletePost, getPost, slugExists, updatePost } from '$lib/server/posts';
+import { deletePost, getPost, slugExists, stampPublishedAt, updatePost } from '$lib/server/posts';
 import { cleanBody } from '$lib/server/sanitize';
 import { deleteImage, deleteRemovedImages, resolveImage } from '$lib/server/uploads';
 import type { Actions, PageServerLoad } from './$types';
@@ -35,20 +35,12 @@ export const actions: Actions = {
 			return fail(400, { errors, values: postFormValues(form) });
 		}
 
-		// Sanitize body on save (stored-XSS guard). Empty → null.
 		const body = cleanBody(parsed.data.body);
 
 		const img = await resolveImage(form, existing.coverImage);
 		if ('error' in img) {
 			const errors: PostErrors = { image: [img.error] };
 			return fail(400, { errors, values: postFormValues(form) });
-		}
-
-		// Stamp publishedAt only on the FIRST publish; re-publishing keeps the
-		// original date. Unpublishing preserves the stored date too.
-		let publishedAt = existing.publishedAt;
-		if (parsed.data.published && existing.publishedAt === null) {
-			publishedAt = new Date();
 		}
 
 		await updatePost(params.id, {
@@ -58,7 +50,7 @@ export const actions: Actions = {
 			body,
 			coverImage: img.path,
 			published: parsed.data.published,
-			publishedAt
+			publishedAt: stampPublishedAt(parsed.data.published, existing.publishedAt)
 		});
 		await deleteImage(img.replaced);
 		await deleteRemovedImages(existing.body, body);

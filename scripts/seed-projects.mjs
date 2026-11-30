@@ -1,6 +1,3 @@
-// One-off seed: the three real projects. Idempotent-ish — skips if a project with
-// the same title already exists, so re-running won't duplicate.
-// Run: node --env-file=.env scripts/seed-projects.mjs
 import pg from 'pg';
 
 const projects = [

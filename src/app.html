@@ -4,15 +4,17 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<script>
+			var d = document.documentElement;
+			var s = null;
+			var m = null;
+			try { s = localStorage.getItem('aj-theme'); } catch (e) {}
+			try { m = localStorage.getItem('aj-motion'); } catch (e) {}
 			try {
-				var s = localStorage.getItem('aj-theme');
-				var t = (s === 'light' || s === 'dark') ? s : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-				document.documentElement.dataset.theme = t;
-				var off = localStorage.getItem('aj-motion') === 'off';
-				if (off) document.documentElement.dataset.motion = 'off';
-				if (!off && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
+				d.dataset.theme = (s === 'light' || s === 'dark') ? s : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+				if (m === 'off') d.dataset.motion = 'off';
+				else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('motion');
 			} catch (e) {
-				document.documentElement.dataset.theme = 'dark';
+				d.dataset.theme = 'dark';
 			}
 		</script>
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />

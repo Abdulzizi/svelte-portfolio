@@ -15,7 +15,7 @@ export function startSmoothScroll(): () => void {
 	let dead = false;
 	import('lenis').then(({ default: Lenis }) => {
 		if (dead) return;
-		const lenis = new Lenis({ autoRaf: true });
+		const lenis = new Lenis({ autoRaf: true, allowNestedScroll: true });
 		current = lenis;
 		stop = () => {
 			current = null;

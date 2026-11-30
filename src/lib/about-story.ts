@@ -7,7 +7,7 @@ export const chapters: Chapter[] = [
 		variant: 'text',
 		kicker: 'Origin',
 		big: 'Jakarta.',
-		text: 'I am Abdul Jawad Azizi, a full-stack developer based in Jakarta. I build whole products, from the interface to the database to the deploy.'
+		text: 'I am Abdul Jawad Azizi, a full stack developer based in Jakarta. I build whole products, from the interface to the database to the deploy.'
 	},
 	{
 		id: 'first-shipped',
