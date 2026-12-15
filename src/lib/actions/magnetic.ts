@@ -1,7 +1,6 @@
 import { motionOff } from '$lib/motion-pref.svelte';
 
 const MAX = 6;
-const LERP = 0.25;
 
 export function magnetic(node: HTMLElement) {
 	if (typeof matchMedia === 'undefined' || matchMedia('(pointer: coarse)').matches) return {};
@@ -11,14 +10,19 @@ export function magnetic(node: HTMLElement) {
 	let x = 0;
 	let y = 0;
 	let raf = 0;
+	let last = 0;
 
-	const tick = () => {
-		x += (tx - x) * LERP;
-		y += (ty - y) * LERP;
+	const tick = (now: number) => {
+		const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+		last = now;
+		const k = 1 - Math.exp(-18 * dt);
+		x += (tx - x) * k;
+		y += (ty - y) * k;
 		const settled = Math.abs(tx - x) < 0.05 && Math.abs(ty - y) < 0.05;
 		if (settled) {
 			x = tx;
 			y = ty;
+			last = 0;
 		}
 		node.style.transform = x === 0 && y === 0 ? '' : `translate3d(${x}px, ${y}px, 0)`;
 		raf = settled ? 0 : requestAnimationFrame(tick);
@@ -53,6 +57,8 @@ export function magnetic(node: HTMLElement) {
 			node.removeEventListener('pointermove', move);
 			node.removeEventListener('pointerleave', leave);
 			cancelAnimationFrame(raf);
+			raf = 0;
+			last = 0;
 			node.style.transform = '';
 		}
 	};

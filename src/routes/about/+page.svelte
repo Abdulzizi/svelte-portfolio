@@ -4,6 +4,7 @@
 	import AsciiPortrait from '$lib/components/AsciiPortrait.svelte';
 	import { loadGsap } from '$lib/motion';
 	import { motionOff, motionPref } from '$lib/motion-pref.svelte';
+	import { smoothScrollTo } from '$lib/smooth-scroll';
 	import { useWide } from '$lib/wide.svelte';
 	import { startClock, ticker } from '$lib/ticker.svelte';
 	import type { PageData } from './$types';
@@ -85,7 +86,7 @@
 
 	function go(i: number) {
 		const top = triggers[i]?.start;
-		if (top !== undefined) scrollTo({ top, behavior: 'smooth' });
+		if (top !== undefined) smoothScrollTo(top);
 		document.getElementById(`${chapters[i].id}-heading`)?.focus({ preventScroll: true });
 	}
 </script>

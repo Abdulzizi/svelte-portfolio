@@ -66,6 +66,7 @@
 	let destroyed = false;
 	let energy = 0;
 	let raf = 0;
+	let lastNow = 0;
 	let t0 = 0;
 	let last: [number, number] | null = null;
 	const target = [0.5, 0.5];
@@ -74,6 +75,7 @@
 	function halt() {
 		if (raf) cancelAnimationFrame(raf);
 		raf = 0;
+		lastNow = 0;
 		energy = 0;
 		active = false;
 	}
@@ -93,11 +95,15 @@
 		raf = 0;
 		if (!rig || dead || motionOff()) {
 			active = false;
+			lastNow = 0;
 			return;
 		}
-		energy *= 0.965;
-		cur[0] += (target[0] - cur[0]) * 0.15;
-		cur[1] += (target[1] - cur[1]) * 0.15;
+		const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 1 / 60;
+		lastNow = now;
+		energy *= Math.exp(-2.15 * dt);
+		const k = 1 - Math.exp(-10 * dt);
+		cur[0] += (target[0] - cur[0]) * k;
+		cur[1] += (target[1] - cur[1]) * k;
 		const u = rig.program.uniforms;
 		u.uMouse.value = cur;
 		u.uStrength.value = energy;

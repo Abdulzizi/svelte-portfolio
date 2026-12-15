@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="592" height="568" viewBox="216 228 592 568">
+  <defs>
+    <linearGradient id="bean-base" x1="20%" y1="6%" x2="80%" y2="96%">
+      <stop offset="0%" stop-color="#fffdf7" />
+      <stop offset="40%" stop-color="#f2f0e4" />
+      <stop offset="76%" stop-color="#ddd8c5" />
+      <stop offset="100%" stop-color="#b3ad96" />
+    </linearGradient>
+    <radialGradient id="bean-bounce" cx="82%" cy="28%" r="68%">
+      <stop offset="0%" stop-color="#4ade80" stop-opacity="0.22" />
+      <stop offset="55%" stop-color="#4ade80" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#4ade80" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="orb-base" cx="36%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#dcfce7" />
+      <stop offset="24%" stop-color="#86efac" />
+      <stop offset="56%" stop-color="#4ade80" />
+      <stop offset="86%" stop-color="#16a34a" />
+      <stop offset="100%" stop-color="#0c4a2e" />
+    </radialGradient>
+    <radialGradient id="orb-sheen" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45" />
+      <stop offset="65%" stop-color="#ffffff" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <path
+    d="M 400 252 C 520 252 544 348 560 436 C 576 524 736 508 736 628 C 736 748 608 780 456 780 C 288 780 232 660 232 500 C 232 340 288 252 400 252 Z"
+    fill="url(#bean-base)"
+  />
+  <path
+    d="M 400 252 C 520 252 544 348 560 436 C 576 524 736 508 736 628 C 736 748 608 780 456 780 C 288 780 232 660 232 500 C 232 340 288 252 400 252 Z"
+    fill="url(#bean-bounce)"
+  />
+  <circle cx="696" cy="340" r="96" fill="url(#orb-base)" />
+  <ellipse cx="0" cy="0" rx="28" ry="13" transform="translate(664 282) rotate(30)" fill="url(#orb-sheen)" />
+</svg>

@@ -1,1 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#0a0a08"/><text x="16" y="22" font-family="Verdana,Geneva,sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#4ade80">AJ</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#1f201b" />
+      <stop offset="50%" stop-color="#121310" />
+      <stop offset="100%" stop-color="#080806" />
+    </linearGradient>
+    <linearGradient id="rim" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.29" />
+      <stop offset="24%" stop-color="#ffffff" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02" />
+    </linearGradient>
+    <linearGradient id="bean" x1="20%" y1="6%" x2="80%" y2="96%">
+      <stop offset="0%" stop-color="#fffdf7" />
+      <stop offset="40%" stop-color="#f2f0e4" />
+      <stop offset="76%" stop-color="#ddd8c5" />
+      <stop offset="100%" stop-color="#b3ad96" />
+    </linearGradient>
+    <radialGradient id="orb" cx="36%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#dcfce7" />
+      <stop offset="24%" stop-color="#86efac" />
+      <stop offset="56%" stop-color="#4ade80" />
+      <stop offset="86%" stop-color="#16a34a" />
+      <stop offset="100%" stop-color="#0c4a2e" />
+    </radialGradient>
+  </defs>
+  <rect x="0.375" y="0.375" width="63.25" height="63.25" rx="14.31" fill="url(#bg)" stroke="url(#rim)" stroke-width="0.75" />
+  <path d="M 24.3 14.125 C 32.55 14.125 34.2 20.725 35.3 26.775 C 36.4 32.825 47.4 31.725 47.4 39.975 C 47.4 48.225 38.6 50.425 28.15 50.425 C 16.6 50.425 12.75 42.175 12.75 31.175 C 12.75 20.175 16.6 14.125 24.3 14.125 Z" fill="url(#bean)" />
+  <circle cx="44.65" cy="20.175" r="7.425" fill="url(#orb)" />
+</svg>

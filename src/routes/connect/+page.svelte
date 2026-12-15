@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { onMount, tick } from 'svelte';
 	import { magnetic } from '$lib/actions/magnetic';
+	import { motionOff } from '$lib/motion-pref.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -19,7 +20,8 @@
 	let loader: { start: (l?: string) => void; fail: (l?: string) => void; reset: (l?: string) => void; destroy: () => void } | undefined;
 
 	onMount(() => {
-		let mark: { destroy: () => void } | undefined;
+		let mark: { update: (o: { reducedMotion?: boolean }) => void; destroy: () => void } | undefined;
+		let mo: MutationObserver | undefined;
 		let dead = false;
 		import('asciify-engine/kit').then(({ buttonLoading, wordmark }) => {
 			if (dead) return;
@@ -30,13 +32,17 @@
 					font: '"Space Grotesk Variable", sans-serif',
 					fontWeight: 700,
 					assemble: 'visible',
+					reducedMotion: motionOff(),
 					look: { cellSize: 6, hover: 'trail' }
 				});
+				mo = new MutationObserver(() => mark?.update({ reducedMotion: motionOff() }));
+				mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
 			}
 		});
 		return () => {
 			dead = true;
 			clearTimeout(copyTimer);
+			mo?.disconnect();
 			loader?.destroy();
 			mark?.destroy();
 		};
@@ -162,7 +168,7 @@
 				</div>
 
 				<div class="send">
-					<button type="submit" use:magnetic class="btn font-hand font-extrabold" disabled={sending}>
+					<button bind:this={sendBtn} type="submit" use:magnetic class="btn font-hand font-extrabold" disabled={sending}>
 						Send
 					</button>
 					<p class="status err" role="status" aria-live="polite">
