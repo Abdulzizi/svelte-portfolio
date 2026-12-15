@@ -9,7 +9,13 @@ import type { Actions, PageServerLoad } from './$types';
 // Form actions need a server runtime; `/` stays prerendered via +layout.ts.
 export const prerender = false;
 
-export const load: PageServerLoad = async () => ({ settings: await getSettings() });
+export const load: PageServerLoad = async () => ({
+	settings: await getSettings(),
+	og: {
+		title: 'Connect | Abdul Jawad Azizi',
+		description: 'Email Abdul Jawad Azizi directly or send a short message.'
+	}
+});
 
 export const actions: Actions = {
 	default: async (event) => {

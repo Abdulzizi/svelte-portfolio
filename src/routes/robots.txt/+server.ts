@@ -1,10 +1,11 @@
+import { SITE_URL } from '$lib/site';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
 
-export const GET: RequestHandler = ({ url }) =>
+export const GET: RequestHandler = () =>
 	new Response(
-		`User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${url.origin}/sitemap.xml\n`,
+		`User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${SITE_URL}/sitemap.xml\n`,
 		{
 			headers: {
 				'content-type': 'text/plain; charset=utf-8',

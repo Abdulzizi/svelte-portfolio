@@ -109,8 +109,8 @@ import { reveal } from '$lib/actions/reveal';
 </script>
 
 <svelte:head>
-	<title>Work | Abdul Jawad Azizi</title>
-	<meta name="description" content="Selected work by Abdul Jawad Azizi: platforms shipped, as spec sheets. The problem, the stack, the result." />
+	<title>{data.og.title}</title>
+	<meta name="description" content={data.og.description} />
 </svelte:head>
 
 <svelte:window {onkeydown} />

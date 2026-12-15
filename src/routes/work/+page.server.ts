@@ -6,6 +6,11 @@ import type { PageServerLoad } from './$types';
 // /work is data-driven (v2): loaded from the DB per request, so it cannot prerender.
 export const prerender = false;
 
+const og = {
+	title: 'Work | Abdul Jawad Azizi',
+	description: 'Selected work by Abdul Jawad Azizi: platforms shipped, as spec sheets. The problem, the stack, the result.'
+};
+
 // Defense-in-depth: body is sanitized on SAVE, but re-sanitize on OUTPUT so a row
 // written outside the current allowlist (direct DB edit, future allowlist change)
 // can't render unsafe HTML to visitors via {@html}. Null stays null.
@@ -26,10 +31,11 @@ export const load: PageServerLoad = async ({ setHeaders }) => {
 			featured: all.filter((p) => p.featured).map(sanitizeProject),
 			rest: all.filter((p) => !p.featured).map(sanitizeProject),
 			experience: exp,
-			loadError: false
+			loadError: false,
+			og
 		};
 	} catch (err) {
 		console.error('work load failed', err);
-		return { featured: [], rest: [], experience: [], loadError: true };
+		return { featured: [], rest: [], experience: [], loadError: true, og };
 	}
 };

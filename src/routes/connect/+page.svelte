@@ -76,8 +76,8 @@
 </script>
 
 <svelte:head>
-	<title>Connect | Abdul Jawad Azizi</title>
-	<meta name="description" content="Email Abdul Jawad Azizi directly or send a short message." />
+	<title>{data.og.title}</title>
+	<meta name="description" content={data.og.description} />
 </svelte:head>
 
 <main id="main-content" class="page relative text-[var(--ink)]">

@@ -1,13 +1,14 @@
 import { listPublished } from '$lib/server/posts';
 import { listByKind } from '$lib/server/projects';
 import { esc } from '$lib/server/xml';
+import { SITE_URL } from '$lib/site';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
 
 type Entry = { path: string; lastmod?: Date | null };
 
-export const GET: RequestHandler = async ({ url }) => {
+export const GET: RequestHandler = async () => {
 	const entries: Entry[] = ['/', '/work', '/about', '/connect', '/blog'].map((path) => ({ path }));
 	try {
 		const [posts, projects] = await Promise.all([listPublished(), listByKind('project')]);
@@ -20,7 +21,7 @@ export const GET: RequestHandler = async ({ url }) => {
 	const body = entries
 		.map((e) => {
 			const lastmod = e.lastmod ? `<lastmod>${e.lastmod.toISOString()}</lastmod>` : '';
-			return `<url><loc>${esc(url.origin + e.path)}</loc>${lastmod}</url>`;
+			return `<url><loc>${esc(SITE_URL + e.path)}</loc>${lastmod}</url>`;
 		})
 		.join('');
 	return new Response(

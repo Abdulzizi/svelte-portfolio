@@ -92,8 +92,8 @@
 </script>
 
 <svelte:head>
-	<title>About | Abdul Jawad Azizi</title>
-	<meta name="description" content="I am Abdul Jawad Azizi, a full stack developer in Jakarta. What I build, where I ship, and the stack I work in." />
+	<title>{data.og.title}</title>
+	<meta name="description" content={data.og.description} />
 </svelte:head>
 
 <div class="backdrop" aria-hidden="true"><DataField {density} /></div>
