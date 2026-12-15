@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { motionOff } from '$lib/motion-pref.svelte';
+	import { loadGsap } from '$lib/motion';
 
 	const RAMP = ' .\'`^",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$';
 	const SRC = '/portrait.webp';
 	const ASPECT = 373 / 669;
 	const CELL = 4;
+	const CHAR_ASPECT = 0.55;
+	const MAX_PARTS = 5000;
 
 	let box: HTMLDivElement;
 	let canvas: HTMLCanvasElement;
@@ -116,6 +119,105 @@
 		let py = 0;
 		let asciify: typeof import('asciify-engine').asciify;
 		let img: HTMLImageElement;
+		let gsap: NonNullable<Awaited<ReturnType<typeof loadGsap>>>['gsap'] | undefined;
+		let tl: ReturnType<NonNullable<typeof gsap>['to']> | undefined;
+		let entered = false;
+
+		const assemble = (gs: NonNullable<typeof gsap>, cols: number, rows: number) => {
+			const W = canvas.width;
+			const H = canvas.height;
+			const ctx = canvas.getContext('2d');
+			if (!ctx || !W || !H || !cols || !rows) return;
+			const src = document.createElement('canvas');
+			src.width = W;
+			src.height = H;
+			const sctx = src.getContext('2d', { willReadFrequently: true })!;
+			sctx.drawImage(canvas, 0, 0);
+			const cw = W / cols;
+			const ch = H / rows;
+			const data = sctx.getImageData(0, 0, W, H).data;
+			const lit = new Uint8Array(cols * rows);
+			let count = 0;
+			for (let y = 0; y < H; y++) {
+				const r = Math.min(rows - 1, Math.floor(y / ch)) * cols;
+				for (let x = 0; x < W; x++) {
+					if (!data[(y * W + x) * 4 + 3]) continue;
+					const i = r + Math.min(cols - 1, Math.floor(x / cw));
+					if (!lit[i]) count++;
+					lit[i] = 1;
+				}
+			}
+			const span = Math.max(1, Math.ceil(count / MAX_PARTS));
+			const cap = rows * Math.ceil(cols / span);
+			const px0 = new Float32Array(cap);
+			const py0 = new Float32Array(cap);
+			const pw = new Float32Array(cap);
+			const pd = new Float32Array(cap);
+			const pox = new Float32Array(cap);
+			const poy = new Float32Array(cap);
+			const psw = new Float32Array(cap);
+			const far = Math.max(W, H);
+			const hw = W / 2;
+			const hh = H / 2;
+			const maxR = Math.hypot(hw, hh);
+			let np = 0;
+			for (let r = 0; r < rows; r++) {
+				for (let c = 0; c < cols; c += span) {
+					const n = Math.min(span, cols - c);
+					if (!lit.subarray(r * cols + c, r * cols + c + n).some(Boolean)) continue;
+					const x = c * cw;
+					const y = r * ch;
+					const ang = Math.random() * Math.PI * 2;
+					const dist = far * (0.3 + 0.7 * Math.random());
+					px0[np] = x;
+					py0[np] = y;
+					pw[np] = n * cw;
+					pd[np] = (Math.hypot(x - hw, y - hh) / maxR) * 0.4 + 0.2 * Math.random();
+					pox[np] = Math.cos(ang) * dist;
+					poy[np] = Math.sin(ang) * dist;
+					psw[np] = (Math.random() - 0.5) * 1.4;
+					np++;
+				}
+			}
+			const ease = gs.parseEase('power3.out');
+			const state = { p: 0 };
+			const draw = () => {
+				ctx.clearRect(0, 0, W, H);
+				const p = state.p;
+				for (let i = 0; i < np; i++) {
+					const t = (p - pd[i]) / 0.4;
+					if (t <= 0) continue;
+					const k = t >= 1 ? 0 : 1 - ease(t);
+					const f = Math.min(1, t / 0.3);
+					const a = pw[i];
+					let ox = pox[i] * k;
+					let oy = poy[i] * k;
+					if (k > 0) {
+						const th = psw[i] * k;
+						const cs = Math.cos(th);
+						const sn = Math.sin(th);
+						const rx = ox * cs - oy * sn;
+						oy = ox * sn + oy * cs;
+						ox = rx;
+					}
+					const dx = px0[i] + ox;
+					const dy = py0[i] + oy;
+					if (dx > W || dx + a < 0 || dy > H || dy + ch < 0) continue;
+					ctx.globalAlpha = f * f * (3 - 2 * f);
+					ctx.drawImage(src, px0[i], py0[i], a, ch, dx, dy, a, ch);
+				}
+				ctx.globalAlpha = 1;
+			};
+			const done = () => {
+				ctx.globalAlpha = 1;
+				ctx.clearRect(0, 0, W, H);
+				ctx.drawImage(src, 0, 0);
+				glow.style.opacity = '1';
+			};
+			glow.style.opacity = '0';
+			draw();
+			tl = gs.to(state, { p: 1, duration: 2, ease: 'none', onUpdate: draw, onComplete: done });
+		};
 
 		const hideReveal = () => {
 			box.style.setProperty('--mx', '-9999px');
@@ -144,6 +246,8 @@
 			const h = Math.round(box.clientHeight);
 			const w = Math.round(h * ASPECT);
 			if (!h) return;
+			tl?.kill();
+			tl = undefined;
 			window.removeEventListener('pointermove', move);
 			hideReveal();
 			glow.style.opacity = '0';
@@ -156,13 +260,16 @@
 						invert: light,
 						charset: RAMP,
 						charSpacing: 1,
-						charAspect: 0.55,
+						charAspect: CHAR_ASPECT,
 						hoverStrength: 0
 					}
 				});
 				stop();
 				if (dead || id !== run) return;
-				if (still) return;
+				if (still) {
+					entered = true;
+					return;
+				}
 				glow.width = canvas.width;
 				glow.height = canvas.height;
 				const g = glow.getContext('2d')!;
@@ -174,6 +281,8 @@
 				g.globalCompositeOperation = 'source-over';
 				glow.style.opacity = '1';
 				window.addEventListener('pointermove', move, { passive: true });
+				if (!entered && gsap) assemble(gsap, Math.floor(w / CELL), Math.floor(h / (CELL / CHAR_ASPECT)));
+				entered = true;
 			} catch {
 				canvas.style.display = 'none';
 			}
@@ -184,10 +293,11 @@
 			else idle = setTimeout(fn, 150) as unknown as number;
 		};
 
-		Promise.all([import('asciify-engine'), load()])
-			.then(([mod, loaded]) => {
+		Promise.all([import('asciify-engine'), load(), loadGsap()])
+			.then(([mod, loaded, motion]) => {
 				if (dead) return;
 				asciify = mod.asciify;
+				gsap = motion?.gsap;
 				img = loaded;
 				later(render);
 				mo = new MutationObserver(render);
@@ -202,6 +312,7 @@
 
 		return () => {
 			dead = true;
+			tl?.kill();
 			mo?.disconnect();
 			window.removeEventListener('pointermove', move);
 			cancelAnimationFrame(raf);

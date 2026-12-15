@@ -8,7 +8,7 @@
 
 	<div class="grid-wrap min-h-[100dvh] z-0">
 		{#each ['work', 'connect', 'about', 'blog'] as p, i}
-			<a href={`/${p}`} id={p} data-cursor="VIEW" class="grid-section relative flex items-center justify-center border-[1px] border-[var(--line)] p-6 lg:p-12" style="--d: {i * 70}ms">
+			<a href={`/${p}`} id={p} class="grid-section relative flex items-center justify-center border-[1px] border-[var(--line)] p-6 lg:p-12" style="--d: {i * 70}ms">
 				<h2 class="grid-title font-hand tracking-tight">{p}</h2>
 			</a>
 		{/each}

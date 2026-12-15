@@ -3,7 +3,7 @@
 	import { motionPref, motionOff } from '$lib/motion-pref.svelte';
 
 	let fine = $state(false);
-	let label = $state('');
+	let hover = $state(false);
 	let seen = $state(false);
 	let pressed = $state(false);
 	let refract = $state(false);
@@ -53,7 +53,11 @@
 		const frame = () => {
 			x += (tx - x) * 0.2;
 			y += (ty - y) * 0.2;
-			el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+			const dx = tx - x;
+			const dy = ty - y;
+			const s = Math.min(Math.hypot(dx, dy) / 120, 0.35);
+			const a = Math.atan2(dy, dx);
+			el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${a}rad) scale(${1 + s}, ${1 - s * 0.6}) rotate(${-a}rad)`;
 			raf = Math.abs(tx - x) < 0.05 && Math.abs(ty - y) < 0.05 ? 0 : requestAnimationFrame(frame);
 		};
 		const start = () => {
@@ -73,16 +77,15 @@
 				first = false;
 			}
 			seen = true;
-			label =
-				(e.target instanceof Element
-					? e.target.closest<HTMLElement>('[data-cursor]')?.dataset.cursor
-					: '') ?? '';
+			hover =
+				e.target instanceof Element &&
+				!!e.target.closest('a[href], button:not(:disabled), [role="button"], summary, label');
 			start();
 		};
 		const leave = () => {
 			seen = false;
 			pressed = false;
-			label = '';
+			hover = false;
 			first = true;
 			stop();
 		};
@@ -101,6 +104,7 @@
 			stop();
 			seen = false;
 			pressed = false;
+			hover = false;
 			removeEventListener('pointermove', move);
 			removeEventListener('pointerdown', down);
 			removeEventListener('pointerup', up);
@@ -143,7 +147,7 @@
 	<div
 		class="cursor"
 		class:seen
-		class:big={label}
+		class:hover
 		class:pressed
 		class:refract
 		aria-hidden="true"
@@ -153,7 +157,6 @@
 			<span class="glass"></span>
 			<span class="rim"></span>
 			<span class="arc"></span>
-			<span class="label">{label}</span>
 		</span>
 	</div>
 {/if}
@@ -185,11 +188,7 @@
 		margin: -17px 0 0 -17px;
 		border-radius: 50%;
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-		transition:
-			width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-			height 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-			margin 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-			transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+		transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 	}
 
 	.glass,
@@ -258,37 +257,26 @@
 		);
 	}
 
-	.big .ring {
-		width: 84px;
-		height: 84px;
-		margin: -42px 0 0 -42px;
+	.hover .ring {
+		transform: scale(1.7);
 	}
 
 	.pressed .ring {
-		transform: scale(0.92);
+		transform: scale(0.8);
 	}
 
-	.label {
-		font-family: 'Inter', var(--font-sans, sans-serif);
-		font-size: 0.75rem;
-		font-weight: 500;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: #fff;
-		opacity: 0;
-		position: relative;
-		z-index: 1;
-		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-		transition: opacity 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+	.hover.pressed .ring {
+		transform: scale(1.45);
 	}
 
-	:global(html[data-theme='light']) .label {
-		color: var(--ink);
-		text-shadow: none;
+	.hover .glass {
+		-webkit-backdrop-filter: blur(1px) saturate(1.7);
+		backdrop-filter: blur(1px) saturate(1.7);
 	}
 
-	.big .label {
-		opacity: 1;
+	.refract.hover .glass {
+		-webkit-backdrop-filter: url(#lens) blur(1px) saturate(1.5) brightness(1.08);
+		backdrop-filter: url(#lens) blur(1px) saturate(1.5) brightness(1.08);
 	}
 
 	:global(html[data-custom-cursor]),
