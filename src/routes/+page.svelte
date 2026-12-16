@@ -26,13 +26,10 @@
 			</a>
 		{/each}
 	</div>
-
-	<p class="intro font-mono">Abdul Jawad Azizi, full stack developer in Jakarta. Laravel and Vue, end to end. Rebuilding a 19M-user petition platform.</p>
 </main>
 
 <style>
 	.grid-wrap { display: flex; flex-wrap: wrap; }
-	.intro { position: absolute; left: 50%; bottom: 2.75rem; transform: translateX(-50%); width: max-content; max-width: calc(100% - 5rem); margin: 0; font-size: 0.7rem; line-height: 1.4; text-align: center; color: var(--ink-dim); pointer-events: none; z-index: 6; }
 	.grid-section { min-width: 0; flex: 1 1 50%; transition: flex 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, background-color 0.35s ease; min-height: 50vh; }
 	/* Entrance: staggered rise+fade on load. transform/opacity only, --d per panel. */
 	.grid-section { animation: panel-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0ms); }
