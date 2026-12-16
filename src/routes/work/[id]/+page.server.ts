@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { getProject, listByKind } from '$lib/server/projects';
 import { sanitizeBody } from '$lib/server/sanitize';
+import { projectDescription } from '$lib/seo';
 import { UUID } from '$lib/uuid';
 import type { PageServerLoad } from './$types';
 
@@ -21,6 +22,6 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 		project: { ...project, body: project.body === null ? null : sanitizeBody(project.body) },
 		prev: prev && { id: prev.id, title: prev.title },
 		next: next && { id: next.id, title: next.title },
-		og: { title: project.title, description: project.impact }
+		og: { title: project.title, description: projectDescription(project) }
 	};
 };

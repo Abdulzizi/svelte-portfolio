@@ -2,12 +2,13 @@ import { error } from '@sveltejs/kit';
 import { getPostBySlug } from '$lib/server/posts';
 import { sanitizeBody } from '$lib/server/sanitize';
 import { readingTime } from '$lib/reading-time';
+import { SITE_URL } from '$lib/site';
 import type { PageServerLoad } from './$types';
 
 // Public reading view is DB-driven: loaded per request, cannot prerender.
 export const prerender = false;
 
-export const load: PageServerLoad = async ({ params, url, locals, setHeaders }) => {
+export const load: PageServerLoad = async ({ params, locals, setHeaders }) => {
 	let post;
 	try {
 		post = await getPostBySlug(params.slug);
@@ -30,7 +31,9 @@ export const load: PageServerLoad = async ({ params, url, locals, setHeaders }) 
 	// Defense-in-depth: body is sanitized on SAVE, but re-sanitize on OUTPUT so a
 	// row written outside the current allowlist can't render unsafe HTML via {@html}.
 	// og:image must be an absolute URL for social scrapers — resolve against origin.
-	const ogImage = post.coverImage ? new URL(post.coverImage, url.origin).href : null;
+	const ogImage = post.coverImage ? new URL(post.coverImage, SITE_URL).href : null;
 	const body = post.body ? sanitizeBody(post.body) : null;
-	return { post: { ...post, body }, minutes: readingTime(body ?? post.excerpt), draft: !post.published, og: { title: post.title, description: post.excerpt, type: 'article', image: ogImage } };
+	const publishedTime = (post.publishedAt ?? post.createdAt).toISOString();
+	const modifiedTime = (post.updatedAt ?? post.publishedAt ?? post.createdAt).toISOString();
+	return { post: { ...post, body }, minutes: readingTime(body ?? post.excerpt), draft: !post.published, og: { title: post.title, description: post.excerpt, type: 'article', image: ogImage, publishedTime, modifiedTime } };
 };

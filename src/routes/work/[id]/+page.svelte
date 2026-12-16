@@ -8,7 +8,7 @@
 
 <svelte:head>
 	<title>{p.title} | Abdul Jawad Azizi</title>
-	<meta name="description" content={p.impact} />
+	<meta name="description" content={data.og.description} />
 </svelte:head>
 
 <main id="main-content" class="page text-[var(--ink)]">
