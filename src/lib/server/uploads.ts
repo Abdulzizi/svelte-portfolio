@@ -49,15 +49,24 @@ export async function saveImage(file: File): Promise<string> {
 	if (mime !== file.type) {
 		throw new Error(`Image content is ${mime} but the file was sent as ${file.type}.`);
 	}
+	if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+		throw new Error('Storage is not configured (missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY).');
+	}
 
 	const filename = randomUUID() + EXT_BY_MIME[mime];
 	const res = await fetch(objectUrl(filename), {
 		method: 'POST',
 		headers: { ...authHeader(), 'Content-Type': mime },
 		body: bytes,
-		signal: AbortSignal.timeout(5000)
+		signal: AbortSignal.timeout(15000)
 	});
-	if (!res.ok) throw new Error(`Image upload failed (${res.status}).`);
+	if (!res.ok) {
+		const detail = await res
+			.json()
+			.then((d: { message?: string; error?: string }) => d.message || d.error || '')
+			.catch(() => '');
+		throw new Error(`Image upload failed (${res.status}${detail ? `: ${detail}` : ''}).`);
+	}
 
 	return publicPrefix() + filename;
 }
@@ -114,36 +123,4 @@ export async function resolveImage(
 	}
 	if (form.get('removeImage') === 'on') return { path: null, replaced: current };
 	return { path: current, replaced: null };
-}
-
-const CV_OBJECT = 'cv/cv.pdf';
-const MAX_CV_BYTES = 4 * 1024 * 1024;
-
-export function cvPublicUrl(): string {
-	return publicPrefix() + CV_OBJECT;
-}
-
-export async function cvInfo(): Promise<{ size: number | null; updated: string | null } | null> {
-	try {
-		const res = await fetch(cvPublicUrl(), { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(5000) });
-		if (!res.ok) return null;
-		const len = Number(res.headers.get('content-length'));
-		return { size: len > 0 ? len : null, updated: res.headers.get('last-modified') };
-	} catch {
-		return null;
-	}
-}
-
-export async function saveCv(file: File): Promise<void> {
-	if (file.type !== 'application/pdf') throw new Error('CV must be a PDF.');
-	if (file.size > MAX_CV_BYTES) throw new Error('CV must be 4 MB or smaller.');
-	const bytes = Buffer.from(await file.arrayBuffer());
-	if (bytes.subarray(0, 5).toString('latin1') !== '%PDF-') throw new Error('File is not a valid PDF.');
-	const res = await fetch(objectUrl(CV_OBJECT), {
-		method: 'POST',
-		headers: { ...authHeader(), 'Content-Type': 'application/pdf', 'x-upsert': 'true' },
-		body: bytes,
-		signal: AbortSignal.timeout(5000)
-	});
-	if (!res.ok) throw new Error(`CV upload failed (${res.status}).`);
 }

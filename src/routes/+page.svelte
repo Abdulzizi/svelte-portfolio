@@ -6,7 +6,7 @@
 	const sections = [
 		{ p: 'work', d: 'selected projects and experience' },
 		{ p: 'connect', d: 'contact and social links' },
-		{ p: 'about', d: 'story, stack and current work' },
+		{ p: 'about', d: 'who I am, interests and what keeps me curious' },
 		{ p: 'blog', d: 'notes on building and shipping' }
 	];
 </script>

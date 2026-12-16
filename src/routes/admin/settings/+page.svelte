@@ -54,7 +54,7 @@
 		</Field>
 	{/each}
 	<div>
-		<button type="submit" class="act font-mono" disabled={saving}>{saving ? 'Saving' : 'Save'}</button>
+		<button type="submit" class="save font-hand font-extrabold" disabled={saving}>{saving ? 'Saving' : 'Save'}</button>
 	</div>
 </form>
 

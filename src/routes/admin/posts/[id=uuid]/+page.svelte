@@ -19,7 +19,7 @@
 	<h1 class="font-hand text-3xl font-extrabold leading-none">{p.title}</h1>
 </div>
 
-<PostForm {form} post={p} />
+<PostForm {form} post={p} action="?/save" />
 
 <div class="delete-zone">
 	<ConfirmDelete name={p.title} label="Delete post" cls="delete" />

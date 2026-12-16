@@ -25,7 +25,7 @@
 	<h2 class="lbl font-mono">Export</h2>
 	<p class="note">Projects, posts, story, messages and site settings as one JSON file.</p>
 	<p class="note">Backups include database rows only, not uploaded image files.</p>
-	<a class="btn font-mono" href="/admin/backup/export" download>Download backup</a>
+	<a class="new font-hand font-extrabold" href="/admin/backup/export" download>Download backup</a>
 </section>
 
 <section class="block">
@@ -73,7 +73,7 @@
 			<input name="confirm" bind:value={typed} autocomplete="off" />
 		</label>
 		<div>
-			<button type="submit" class="btn font-mono" disabled={typed !== 'RESTORE' || restoring}>
+			<button type="submit" class="save font-hand font-extrabold" disabled={typed !== 'RESTORE' || restoring}>
 				{restoring ? 'Restoring' : 'Restore'}
 			</button>
 		</div>
@@ -120,23 +120,5 @@
 	.ok {
 		font-size: 0.75rem;
 		color: var(--accent);
-	}
-	.btn {
-		font-size: 0.6875rem;
-		letter-spacing: 0.15em;
-		text-transform: uppercase;
-		color: var(--ink-dim);
-		background: none;
-		border: none;
-		padding: 0;
-		cursor: pointer;
-		transition: color 0.2s ease;
-	}
-	.btn:hover:not(:disabled) {
-		color: var(--ink);
-	}
-	.btn:disabled {
-		opacity: 0.4;
-		cursor: not-allowed;
 	}
 </style>

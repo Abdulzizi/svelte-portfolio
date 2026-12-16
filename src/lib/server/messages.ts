@@ -50,6 +50,21 @@ export async function countUnread(): Promise<number> {
 	return row.n;
 }
 
+export async function listRecentUnread(limit = 3) {
+	return db
+		.select({
+			id: messages.id,
+			name: messages.name,
+			email: messages.email,
+			body: messages.body,
+			createdAt: messages.createdAt
+		})
+		.from(messages)
+		.where(and(eq(messages.read, false), eq(messages.archived, false), eq(messages.spam, false)))
+		.orderBy(desc(messages.createdAt), desc(messages.id))
+		.limit(limit);
+}
+
 export async function setRead(id: string, read: boolean): Promise<void> {
 	await db.update(messages).set({ read }).where(eq(messages.id, id));
 }

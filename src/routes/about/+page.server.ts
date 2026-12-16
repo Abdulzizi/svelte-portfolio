@@ -6,7 +6,7 @@ export const prerender = false;
 
 const og = {
 	title: 'About | Abdul Jawad Azizi',
-	description: 'I am Abdul Jawad Azizi, a full stack developer in Jakarta. What I build, where I ship, and the stack I work in.'
+	description: 'I am Abdul Jawad Azizi in Jakarta — from vocational high school game modding to an endless CS curiosity around AI tooling and product craft.'
 };
 
 export const load: PageServerLoad = async ({ setHeaders }) => {
@@ -19,7 +19,8 @@ export const load: PageServerLoad = async ({ setHeaders }) => {
 				kicker: r.kicker,
 				big: r.big,
 				text: r.body,
-				variant: r.variant
+				variant: r.variant,
+				items: r.items ?? []
 			}));
 			return { chapters, og };
 		}

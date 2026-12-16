@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitStack, projectFromFormData, projectSchema } from '../src/lib/validation.ts';
+import {
+	chapterSchema,
+	postFormValues,
+	projectFormValues,
+	splitLines,
+	splitStack,
+	projectFromFormData,
+	projectSchema
+} from '../src/lib/validation.ts';
+import { parseChapterItem } from '../src/lib/about-story.ts';
 
 test('splitStack trims, splits on comma/newline, drops blanks', () => {
 	assert.deepEqual(splitStack('Go, Cloudflare\nCI/CD'), ['Go', 'Cloudflare', 'CI/CD']);
@@ -92,4 +101,52 @@ test('postSchema rejects an invalid slug', () => {
 test('published checkbox: "on" -> true, absent -> false', () => {
 	assert.equal(postFromFormData(fd({ ...validPost, published: 'on' })).published, true);
 	assert.equal(postFromFormData(fd(validPost)).published, false);
+});
+
+test('postFormValues and projectFormValues preserve body HTML', () => {
+	const pVals = projectFormValues(fd({ ...validFields, body: '<p>Keep me</p>' }));
+	assert.equal(pVals.body, '<p>Keep me</p>');
+	const postVals = postFormValues(fd({ ...validPost, body: '<p>Draft body</p>' }));
+	assert.equal(postVals.body, '<p>Draft body</p>');
+});
+
+test('chapterSchema validates interests variant, max items, and rejects unknown variant', () => {
+	const ok = chapterSchema.safeParse({
+		kicker: 'Interests',
+		big: 'Where my head goes.',
+		body: 'Curiosity and tools.',
+		variant: 'interests',
+		items: splitLines('AI | Agents\n\nProduct | Craft')
+	});
+	assert.equal(ok.success, true);
+	assert.deepEqual(ok.data.items, ['AI | Agents', 'Product | Craft']);
+
+	const tooMany = chapterSchema.safeParse({
+		kicker: 'Interests',
+		big: 'Too many',
+		body: 'Body',
+		variant: 'interests',
+		items: Array.from({ length: 9 }, (_, i) => `Item ${i}`)
+	});
+	assert.equal(tooMany.success, false);
+
+	const badVariant = chapterSchema.safeParse({
+		kicker: 'Bad',
+		big: 'Bad',
+		body: 'Body',
+		variant: 'unknown'
+	});
+	assert.equal(badVariant.success, false);
+});
+
+test('parseChapterItem splits pipe or em-dash and handles plain strings', () => {
+	assert.deepEqual(parseChapterItem('AI & Automation | Agents and CLIs'), {
+		label: 'AI & Automation',
+		detail: 'Agents and CLIs'
+	});
+	assert.deepEqual(parseChapterItem('Craft — Simple tools'), {
+		label: 'Craft',
+		detail: 'Simple tools'
+	});
+	assert.deepEqual(parseChapterItem('Running'), { label: 'Running', detail: '' });
 });

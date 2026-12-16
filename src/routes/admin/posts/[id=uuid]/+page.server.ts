@@ -16,7 +16,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, params, locals }) => {
+	save: async ({ request, params, locals }) => {
 		if (!locals.admin) throw redirect(303, '/admin/login');
 
 		const form = await request.formData();

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import ConfirmDelete from '$lib/components/admin/ConfirmDelete.svelte';
 	import { fmtDate } from '$lib/date';
 	import { MAX_IMAGE_BYTES } from '$lib/images';
 	import type { ActionData, PageData } from './$types';
@@ -23,8 +24,8 @@
 
 <p class="status font-mono">
 	{#if data.cv}
-		Custom CV live{data.cv.size ? ` · ${(data.cv.size / 1024).toFixed(0)} KB` : ''}{data.cv.updated
-			? ` · ${fmtDate(data.cv.updated)}`
+		Custom CV live ({data.cv.filename}){data.cv.size ? ` · ${(data.cv.size / 1024).toFixed(0)} KB` : ''}{data.cv.updatedAt
+			? ` · ${fmtDate(data.cv.updatedAt)}`
 			: ''}
 	{:else}
 		No uploaded CV. Serving the bundled fallback.
@@ -56,10 +57,18 @@
 	{#if sizeError || form?.error}
 		<p class="err font-mono" role="alert">{sizeError || form?.error}</p>
 	{:else if form?.ok}
-		<p class="okmsg font-mono" role="status">Uploaded. Live within a minute.</p>
+		<p class="okmsg font-mono" role="status">Uploaded and live now.</p>
+	{:else if form?.reset}
+		<p class="okmsg font-mono" role="status">Reverted to bundled CV.</p>
 	{/if}
-	<button type="submit" class="act font-mono" disabled={busy}>{busy ? 'Uploading' : 'Upload'}</button>
+	<button type="submit" class="save font-hand font-extrabold" disabled={busy}>{busy ? 'Uploading' : 'Upload CV'}</button>
 </form>
+
+{#if data.cv}
+	<div class="delete-zone">
+		<ConfirmDelete name="uploaded CV" action="?/reset" label="Revert to bundled CV" cls="delete" />
+	</div>
+{/if}
 
 <style>
 	.status {
@@ -91,23 +100,5 @@
 		margin: 0;
 		font-size: 0.8125rem;
 		color: var(--accent);
-	}
-	.act {
-		font-size: 0.6875rem;
-		letter-spacing: 0.15em;
-		text-transform: uppercase;
-		color: var(--ink);
-		background: none;
-		border: 1px solid var(--line);
-		padding: 0.5rem 1rem;
-		cursor: pointer;
-		transition: color 0.2s ease;
-	}
-	.act:hover {
-		color: var(--accent);
-	}
-	.act:disabled {
-		opacity: 0.5;
-		cursor: default;
 	}
 </style>

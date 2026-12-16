@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { MAX_IMAGE_BYTES } from '$lib/images';
 	import { enhance } from '$app/forms';
+	import PostPreview from '$lib/components/preview/PostPreview.svelte';
 	import RichEditor from '$lib/components/RichEditor.svelte';
 	import type { Post } from '$lib/server/db/schema';
 	import type { PostErrors, postFormValues } from '$lib/validation';
@@ -9,10 +10,12 @@
 
 	let {
 		form,
-		post
+		post,
+		action = undefined
 	}: {
 		form: { errors?: PostErrors; values?: ReturnType<typeof postFormValues> } | null | undefined;
 		post?: Post;
+		action?: string;
 	} = $props();
 	let submitting = $state(false);
 	let sizeError = $state('');
@@ -21,8 +24,10 @@
 	let e = $derived(form?.errors);
 </script>
 
+<PostPreview existingImage={post?.coverImage ?? null} publishedAt={post?.publishedAt ?? post?.createdAt ?? null}>
 <form
 	method="POST"
+	{action}
 	class="form"
 	enctype="multipart/form-data"
 	novalidate
@@ -74,7 +79,7 @@
 
 	<div class="field">
 		<span class="cap">Body <em class="hint font-mono">: optional rich text</em></span>
-		<RichEditor name="body" value={post?.body ?? ''} />
+		<RichEditor name="body" value={v?.body ?? post?.body ?? ''} />
 	</div>
 
 	<Field id="image" label="Cover image" hint="jpeg / png / webp, ≤4MB" error={sizeError || e?.image?.[0]}>
@@ -102,3 +107,4 @@
 		<a href="/admin/posts" class="cancel font-mono">Cancel</a>
 	</div>
 </form>
+</PostPreview>

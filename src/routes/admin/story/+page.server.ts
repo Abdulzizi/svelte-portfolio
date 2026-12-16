@@ -4,10 +4,12 @@ import {
 	deleteChapter,
 	listChapters,
 	reorder,
+	reorderChapters,
+	resetToDefaults,
 	seedDefaults,
 	updateChapter
 } from '$lib/server/story';
-import { chapterSchema } from '$lib/validation';
+import { chapterSchema, splitLines } from '$lib/validation';
 import { UUID } from '$lib/uuid';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -19,11 +21,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 function parse(form: FormData) {
+	const variant = String(form.get('variant') ?? '');
 	return chapterSchema.safeParse({
 		kicker: String(form.get('kicker') ?? ''),
 		big: String(form.get('big') ?? ''),
 		body: String(form.get('body') ?? ''),
-		variant: String(form.get('variant') ?? '')
+		variant,
+		items: variant === 'interests' ? splitLines(form.get('items')) : []
 	});
 }
 
@@ -35,7 +39,7 @@ export const actions: Actions = {
 			return fail(400, { scope: 'new', errors: parsed.error.flatten().fieldErrors });
 		}
 		await createChapter(parsed.data);
-		return { ok: true };
+		return { ok: true, scope: 'new' };
 	},
 
 	update: async ({ request, locals }) => {
@@ -71,9 +75,31 @@ export const actions: Actions = {
 		return { ok: true };
 	},
 
+	reorder: async ({ request, locals }) => {
+		if (!locals.admin) throw redirect(303, '/admin/login');
+		const form = await request.formData();
+		let ids: unknown;
+		try {
+			ids = JSON.parse(String(form.get('ids') ?? ''));
+		} catch {
+			return fail(400, { error: 'Invalid order.' });
+		}
+		if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string' && UUID.test(id))) {
+			return fail(400, { error: 'Invalid order.' });
+		}
+		if (!(await reorderChapters(ids))) return fail(400, { error: 'Order is out of date. Reload.' });
+		return { ok: true };
+	},
+
 	seed: async ({ locals }) => {
 		if (!locals.admin) throw redirect(303, '/admin/login');
 		await seedDefaults();
 		return { ok: true };
+	},
+
+	reset: async ({ locals }) => {
+		if (!locals.admin) throw redirect(303, '/admin/login');
+		await resetToDefaults();
+		return { ok: true, reset: true };
 	}
 };

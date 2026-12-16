@@ -154,3 +154,16 @@ test('gzipExport output is gzip of the JSON', () => {
 	const out = gzipExport(backup);
 	assert.deepEqual(JSON.parse(gunzipSync(out).toString()), backup);
 });
+
+test('storyChapters accepts interests variant with items and defaults missing items to []', () => {
+	const withItems = parse({
+		storyChapters: [{ ...chapter, variant: 'interests', items: ['AI | Agents and tooling'] }]
+	});
+	assert.equal(withItems.ok, true, withItems.ok ? '' : withItems.error);
+	assert.equal(withItems.data.storyChapters[0].variant, 'interests');
+	assert.deepEqual(withItems.data.storyChapters[0].items, ['AI | Agents and tooling']);
+
+	const legacy = parse();
+	assert.equal(legacy.ok, true, legacy.ok ? '' : legacy.error);
+	assert.deepEqual(legacy.data.storyChapters[0].items, []);
+});

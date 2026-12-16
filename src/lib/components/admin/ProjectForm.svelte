@@ -27,7 +27,7 @@
 	const isExp = $derived(kind === 'experience');
 </script>
 
-<ProjectPreview>
+<ProjectPreview existingImage={project?.imagePath ?? null}>
 	<form
 		method="POST"
 		{action}
@@ -134,7 +134,7 @@
 
 			<div class="field">
 				<span class="cap">Body <em class="hint font-mono">: optional rich text</em></span>
-				<RichEditor name="body" value={project?.body ?? ''} />
+				<RichEditor name="body" value={v?.body ?? project?.body ?? ''} />
 			</div>
 
 			<Field id="image" label="Image" hint="jpeg / png / webp, ≤4MB" error={sizeError || e?.image?.[0]}>

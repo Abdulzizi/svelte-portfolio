@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick as flush } from 'svelte';
+	import { parseChapterItem } from '$lib/about-story';
 	import DataField from '$lib/components/DataField.svelte';
 	import AsciiPortrait from '$lib/components/AsciiPortrait.svelte';
 	import { loadGsap } from '$lib/motion';
@@ -119,6 +120,20 @@
 				<div class="after">
 					<p class="text">{c.text}</p>
 
+					{#if c.variant === 'interests' && c.items && c.items.length > 0}
+						<ul class="pillars">
+							{#each c.items as raw, idx (`${c.id}-${idx}`)}
+								{@const item = parseChapterItem(raw)}
+								<li class="pillar">
+									<p class="pillar-title font-mono">{item.label}</p>
+									{#if item.detail}
+										<p class="pillar-desc">{item.detail}</p>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					{/if}
+
 					{#if c.variant === 'now'}
 						<dl class="live font-mono">
 							<div>
@@ -195,6 +210,23 @@
 	}
 
 	.text { margin-top: 1.5rem; max-width: 34rem; font-size: 1.125rem; color: var(--ink-dim); }
+
+	.pillars {
+		display: grid; gap: 0.65rem; margin-top: 1.25rem; max-width: 44rem; list-style: none; padding: 0;
+	}
+	@media (min-width: 640px) {
+		.pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	}
+	.pillar {
+		border: 1px solid var(--line); padding: 0.65rem 0.85rem;
+		background: color-mix(in srgb, var(--bg) 82%, transparent);
+	}
+	.pillar-title {
+		font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.16em; color: var(--accent);
+	}
+	.pillar-desc {
+		margin-top: 0.3rem; font-size: 0.875rem; line-height: 1.45; color: var(--ink-dim);
+	}
 
 	.live {
 		display: grid; gap: 1rem; margin-top: 2rem; max-width: 34rem;

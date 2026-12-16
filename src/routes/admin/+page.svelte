@@ -14,26 +14,34 @@
 	const st = $derived(data.stats);
 	const tiles = $derived([
 		{ label: 'Unread messages', value: st.unread.ok ? st.unread.value : na, href: '/admin/inbox' },
-		{ label: 'Total messages', value: st.total.ok ? st.total.value : na },
+		{ label: 'Total messages', value: st.total.ok ? st.total.value : na, href: '/admin/inbox' },
 		{
 			label: 'Drafts waiting',
 			value: st.postAgg.ok ? st.postAgg.value.drafts : na,
 			href: '/admin/posts'
 		},
-		{ label: 'Posts published', value: st.postAgg.ok ? st.postAgg.value.published : na },
+		{ label: 'Posts published', value: st.postAgg.ok ? st.postAgg.value.published : na, href: '/admin/posts' },
 		{
 			label: 'Last publish',
 			value: !st.postAgg.ok ? na : fmtDate(st.postAgg.value.lastPublished) || 'none',
+			href: '/admin/posts',
 			small: true
 		},
-		{ label: 'Projects', value: st.projects.ok ? st.projects.value.total : na },
-		{ label: 'Experience', value: st.experience.ok ? st.experience.value : na },
-		{ label: 'Story chapters', value: st.chapters.ok ? st.chapters.value : na },
+		{ label: 'Projects', value: st.projects.ok ? st.projects.value.total : na, href: '/admin/projects' },
+		{ label: 'Experience', value: st.experience.ok ? st.experience.value : na, href: '/admin/projects' },
+		{ label: 'Story chapters', value: st.chapters.ok ? st.chapters.value : na, href: '/admin/story' },
+		{
+			label: 'CV status',
+			value: !st.cv.ok ? na : st.cv.value ? 'Custom' : 'Bundled',
+			href: '/admin/cv',
+			small: true
+		},
 		{
 			label: 'Upload storage',
 			value: st.storage.ok
 				? `${st.storage.value.truncated ? '≥ ' : ''}${mb(st.storage.value.bytes)} MB`
 				: 'unavailable',
+			href: '/admin/projects',
 			small: true
 		}
 	]);
@@ -59,15 +67,37 @@
 <ul class="tiles">
 	{#each tiles as t (t.label)}
 		<li class="tile">
-			{#if t.href}
-				<a href={t.href} class="num font-hand font-extrabold" aria-label={`${t.label}: ${t.value}`}>{t.value}</a>
-			{:else}
+			<a href={t.href} class="tile-link" aria-label={`${t.label}: ${t.value}`}>
 				<span class="num font-hand font-extrabold" class:small={t.small}>{t.value}</span>
-			{/if}
-			<span class="label font-mono">{t.label}</span>
+				<span class="label font-mono">{t.label}</span>
+			</a>
 		</li>
 	{/each}
 </ul>
+
+<section class="section">
+	<div class="sec-head">
+		<h2 class="sect font-mono">Unread inbox</h2>
+		<a href="/admin/inbox" class="sec-link font-mono">Open inbox →</a>
+	</div>
+	{#if data.unreadMessages.length === 0}
+		<p class="empty font-mono">All caught up.</p>
+	{:else}
+		<ul class="rows">
+			{#each data.unreadMessages as m (m.id)}
+				<li class="row">
+					<span class="who">
+						<span class="dot"></span>
+						<a href="/admin/inbox" class="title">{m.name}</a>
+					</span>
+					<span class="meta font-mono">{m.email}</span>
+					<span class="snippet">{m.body}</span>
+					<span class="meta font-mono">{fmtDate(m.createdAt)}</span>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</section>
 
 <section class="section">
 	<h2 class="sect font-mono">Recent edits</h2>
@@ -129,28 +159,36 @@
 		margin: 0 0 2.5rem;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
 		border-top: 1px solid var(--line);
 		border-left: 1px solid var(--line);
 	}
 	.tile {
+		border-right: 1px solid var(--line);
+		border-bottom: 1px solid var(--line);
+	}
+	.tile-link {
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
 		padding: 1rem;
-		border-right: 1px solid var(--line);
-		border-bottom: 1px solid var(--line);
+		height: 100%;
+		transition: background-color 0.2s ease;
+	}
+	.tile-link:hover {
+		background: var(--surface);
+	}
+	.tile-link:hover .num {
+		color: var(--accent);
 	}
 	.num {
 		font-size: 2rem;
 		line-height: 1;
+		transition: color 0.2s ease;
 	}
 	.num.small {
 		font-size: 1.125rem;
 		line-height: 2rem;
-	}
-	a.num:hover {
-		color: var(--accent);
 	}
 	.label,
 	.sect,
@@ -163,6 +201,25 @@
 	.section {
 		margin-bottom: 2.5rem;
 	}
+	.sec-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 0.75rem;
+	}
+	.sec-head .sect {
+		margin: 0;
+	}
+	.sec-link {
+		font-size: 0.6875rem;
+		letter-spacing: 0.15em;
+		text-transform: uppercase;
+		color: var(--ink-dim);
+	}
+	.sec-link:hover {
+		color: var(--accent);
+	}
 	.sect {
 		margin: 0 0 0.75rem;
 		font-weight: 400;
@@ -171,9 +228,14 @@
 		display: flex;
 		align-items: center;
 		flex-wrap: wrap;
-		gap: 0.75rem 1rem;
+		gap: 0.5rem 1rem;
 		padding: 0.75rem 0.25rem;
 		border-bottom: 1px solid var(--line);
+	}
+	.who {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
 	}
 	.type {
 		width: 4.5rem;
@@ -187,6 +249,14 @@
 	}
 	.title:hover {
 		color: var(--accent);
+	}
+	.snippet {
+		flex: 2 1 14rem;
+		font-size: 0.875rem;
+		color: var(--ink-dim);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.meta {
 		font-size: 0.6875rem;
@@ -212,6 +282,7 @@
 		border: 1px solid var(--accent);
 		color: var(--accent);
 		padding: 0.25rem 0.75rem;
+		min-height: 2.25rem;
 		transition: background-color 0.2s ease, color 0.2s ease;
 	}
 	.pub:disabled {

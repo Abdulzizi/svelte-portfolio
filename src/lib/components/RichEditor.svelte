@@ -11,12 +11,24 @@
 	// Mirrored into a hidden input so it posts with the form.
 	// svelte-ignore state_referenced_locally -- initial value is the intent
 	let html = $state(value);
+	// svelte-ignore state_referenced_locally -- track external prop changes
+	let lastProp = value;
 	// Active marks/nodes, for toolbar highlight state.
 	let active = $state<Record<string, boolean>>({});
 
 	let element: HTMLDivElement;
+	let hiddenInput: HTMLInputElement;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	let editor: any = null;
+
+	$effect(() => {
+		const next = value;
+		if (next !== lastProp) {
+			lastProp = next;
+			html = next;
+			editor?.commands.setContent(next, { emitUpdate: false });
+		}
+	});
 
 	function syncActive() {
 		if (!editor) return;
@@ -55,13 +67,18 @@
 					}),
 					Image
 				],
-				content: value,
+				content: html,
 				editorProps: {
 					attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': ariaLabel }
 				},
 				onUpdate: ({ editor: ed }) => {
 					html = ed.getHTML();
 					syncActive();
+					queueMicrotask(() => {
+						if (!hiddenInput) return;
+						hiddenInput.value = html;
+						hiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+					});
 				},
 				onSelectionUpdate: syncActive,
 				onTransaction: syncActive
@@ -177,7 +194,7 @@
 	<div class="content font-sans" bind:this={element}></div>
 
 	<!-- Mirror HTML so it posts with the form. -->
-	<input type="hidden" {name} value={html} />
+	<input type="hidden" {name} value={html} bind:this={hiddenInput} />
 </div>
 
 <style>

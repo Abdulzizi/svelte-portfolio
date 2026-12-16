@@ -55,7 +55,8 @@ const chapter = z.strictObject({
 	kicker: text(LIMITS.chapter.kicker).min(1),
 	big: text(LIMITS.chapter.big).min(1),
 	body: text(LIMITS.chapter.body).min(1),
-	variant: z.enum(['text', 'now', 'next']),
+	variant: z.enum(['text', 'interests', 'now', 'next']),
+	items: z.array(text(LIMITS.chapter.item).min(1)).max(LIMITS.chapter.items).default([]),
 	rank: z.number().int(),
 	createdAt: date,
 	updatedAt: date

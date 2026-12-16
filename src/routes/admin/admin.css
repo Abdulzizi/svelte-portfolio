@@ -113,7 +113,12 @@
 .save {
 	border: 1px solid var(--accent);
 	color: var(--accent);
+	background: none;
 	padding: 0.5rem 1.5rem;
+	min-height: 2.75rem;
+	display: inline-flex;
+	align-items: center;
+	cursor: pointer;
 	transition: background-color 0.2s ease, color 0.2s ease;
 }
 .save:hover:not(:disabled) {
@@ -122,12 +127,16 @@
 }
 .save:disabled {
 	opacity: 0.5;
+	cursor: default;
 }
 .new {
 	border: 1px solid var(--accent);
 	color: var(--accent);
 	background: none;
 	padding: 0.5rem 1.25rem;
+	min-height: 2.75rem;
+	display: inline-flex;
+	align-items: center;
 	white-space: nowrap;
 	cursor: pointer;
 	transition: background-color 0.2s ease, color 0.2s ease;
@@ -135,6 +144,54 @@
 .new:hover {
 	background: var(--accent);
 	color: var(--bg);
+}
+.toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem 1rem;
+	margin-bottom: 1.25rem;
+}
+.tabs {
+	display: inline-flex;
+	flex-wrap: wrap;
+	border: 1px solid var(--line);
+}
+.tab {
+	font-size: 0.6875rem;
+	letter-spacing: 0.15em;
+	text-transform: uppercase;
+	color: var(--ink-dim);
+	background: none;
+	border: none;
+	padding: 0.5rem 0.85rem;
+	min-height: 2.75rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	cursor: pointer;
+	transition: color 0.2s ease, background-color 0.2s ease;
+}
+.tab + .tab {
+	border-left: 1px solid var(--line);
+}
+.tab:hover {
+	color: var(--ink);
+}
+.tab.on {
+	color: var(--bg);
+	background: var(--accent);
+}
+.search {
+	background: transparent;
+	color: var(--ink);
+	border: 1px solid var(--field-border);
+	padding: 0.5rem 0.75rem;
+	min-height: 2.75rem;
+	font: inherit;
+	font-size: 0.875rem;
+	width: min(100%, 18rem);
 }
 .empty {
 	font-size: 0.8125rem;

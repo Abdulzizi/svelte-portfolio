@@ -37,6 +37,7 @@ export const actions: Actions = {
 		}
 		const current = await getProject(id);
 		if (!current) return fail(404, { error: 'Not found.' });
+		if (current.kind !== 'project') return fail(400, { error: 'Only projects can be featured.' });
 		await updateProject(id, { featured: !current.featured });
 		return { ok: true };
 	},

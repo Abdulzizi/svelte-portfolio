@@ -1,56 +1,57 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { Snippet } from 'svelte';
-	import { SANITIZE_ATTRS, SANITIZE_TAGS } from '$lib/sanitize-allowlist';
+	import { loadSanitizer, type Sanitizer } from '$lib/preview-sanitize';
 
-	let { children }: { children: Snippet } = $props();
+	let { children, existingImage = null }: { children: Snippet; existingImage?: string | null } = $props();
 
 	let wrap: HTMLDivElement;
 	let open = $state(false);
 	let f = $state<Record<string, string>>({});
+	let removeImg = $state(false);
+	let objectUrl = $state<string | null>(null);
+	let pickedFile: File | null = null;
 
 	const field = (n: string) => f[n] ?? '';
 	const list = (s: string) => s.split(/[\n,]/).map((x) => x.trim()).filter(Boolean);
 	const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
-	let purify = $state.raw<((html: string) => string) | null>(null);
+	let purify = $state.raw<Sanitizer | null>(null);
 	const bodyHtml = $derived(purify && field('body') ? purify(field('body')) : '');
 	const isExp = $derived(field('kind') === 'experience');
+	const previewImage = $derived(objectUrl ?? (removeImg ? null : existingImage));
 
 	function read() {
 		const el = wrap?.querySelector('form');
 		if (!el) return;
+		const fd = new FormData(el);
 		const next: Record<string, string> = {};
-		for (const [k, v] of new FormData(el)) if (typeof v === 'string') next[k] = v;
+		for (const [k, v] of fd) if (typeof v === 'string') next[k] = v;
 		f = next;
+		removeImg = fd.get('removeImage') === 'on';
+		const fileInput = el.querySelector<HTMLInputElement>('input[type="file"][name="image"]');
+		const file = fileInput?.files?.[0] ?? null;
+		if (file !== pickedFile) {
+			if (objectUrl) URL.revokeObjectURL(objectUrl);
+			objectUrl = file && file.size > 0 ? URL.createObjectURL(file) : null;
+			pickedFile = file;
+		}
 	}
 
 	function later() {
-		setTimeout(read, 0);
+		queueMicrotask(read);
 	}
 
 	onMount(() => {
-		open = matchMedia('(min-width: 1024px)').matches;
+		open = matchMedia('(min-width: 1100px)').matches;
 		read();
-		import('dompurify').then(({ default: DOMPurify }) => {
-			DOMPurify.addHook('afterSanitizeAttributes', (node) => {
-				if (node.tagName === 'A') node.setAttribute('rel', 'noopener noreferrer');
-				if (node.tagName === 'IMG') {
-					if (!/^https:\/\//i.test(node.getAttribute('src') ?? '')) node.remove();
-					else node.setAttribute('loading', 'lazy');
-				}
-			});
-			purify = (html) =>
-				DOMPurify.sanitize(html, {
-					ALLOWED_TAGS: [...SANITIZE_TAGS],
-					ALLOWED_ATTR: [...SANITIZE_ATTRS.a, ...SANITIZE_ATTRS.img] as string[],
-					ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i,
-					ALLOW_DATA_ATTR: false
-				});
-		});
+		loadSanitizer().then((fn) => (purify = fn));
+		return () => {
+			if (objectUrl) URL.revokeObjectURL(objectUrl);
+		};
 	});
 </script>
 
-<div class="wrap" class:open bind:this={wrap} oninput={later} onchange={later} role="presentation">
+<div class="wrap" class:open bind:this={wrap} oninput={later} onchange={later} onreset={later} role="presentation">
 	<div class="editor">{@render children()}</div>
 	<aside class="side" aria-label="Public preview">
 		<button type="button" class="toggle font-mono" aria-expanded={open} onclick={() => (open = !open)}>
@@ -84,6 +85,9 @@
 					<ul class="chips font-mono">
 						{#each list(field('stack')) as s}<li>{s}</li>{/each}
 					</ul>
+					{#if previewImage}
+						<img class="shot" src={previewImage} alt={`${field('title') || 'Project'} preview`} />
+					{/if}
 					<section class="sec"><p class="font-mono">Problem</p><p>{field('problem')}</p></section>
 					<section class="sec"><p class="font-mono">Impact</p><p class="impact">{field('impact')}</p></section>
 					<section class="sec"><p class="font-mono">Result</p><p>{field('result')}</p></section>
@@ -103,10 +107,10 @@
 	.wrap.open {
 		grid-template-columns: minmax(0, 1fr);
 	}
-	@media (min-width: 1024px) {
+	@media (min-width: 1100px) {
 		.wrap.open {
-			grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
-			gap: 3rem;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: 2.5rem;
 		}
 		.wrap.open .side {
 			position: sticky;
@@ -121,10 +125,18 @@
 		align-content: start;
 		order: -1;
 	}
-	@media (min-width: 1024px) {
+	@media (min-width: 1100px) {
 		.side {
 			order: 0;
 		}
+	}
+	.shot {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+		border: 1px solid var(--line);
+		margin-top: 1rem;
 	}
 	.toggle {
 		justify-self: start;

@@ -50,7 +50,8 @@ export async function projectCounts(): Promise<{ total: number; featured: number
 			total: sql<number>`count(*)::int`,
 			featured: sql<number>`(count(*) filter (where ${projects.featured}))::int`
 		})
-		.from(projects);
+		.from(projects)
+		.where(eq(projects.kind, 'project'));
 	return row;
 }
 

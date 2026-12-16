@@ -1,4 +1,8 @@
-import { pgTable, uuid, text, boolean, integer, timestamp, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, boolean, integer, timestamp, index, customType } from 'drizzle-orm/pg-core';
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+	dataType: () => 'bytea'
+});
 
 export const projects = pgTable('projects', {
 	id: uuid('id').primaryKey().defaultRandom(),
@@ -59,9 +63,18 @@ export const storyChapters = pgTable('story_chapters', {
 	kicker: text('kicker').notNull(),
 	big: text('big').notNull(),
 	body: text('body').notNull(),
-	variant: text('variant', { enum: ['text', 'now', 'next'] }).notNull().default('text'),
+	variant: text('variant', { enum: ['text', 'interests', 'now', 'next'] }).notNull().default('text'),
+	items: text('items').array().notNull().default([]),
 	rank: integer('rank').notNull().default(0),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+}).enableRLS();
+
+export const cvFiles = pgTable('cv_files', {
+	id: text('id').primaryKey().default('current'),
+	filename: text('filename').notNull(),
+	data: bytea('data').notNull(),
+	size: integer('size').notNull(),
 	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 }).enableRLS();
 
@@ -95,6 +108,7 @@ export const rateLimits = pgTable(
 ).enableRLS();
 
 export type StoryChapter = typeof storyChapters.$inferSelect;
+export type CvFile = typeof cvFiles.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type NewProject = typeof projects.$inferInsert;
 export type Session = typeof sessions.$inferSelect;

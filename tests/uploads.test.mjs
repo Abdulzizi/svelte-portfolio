@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveImage, saveImage } from '../src/lib/server/uploads.ts';
+import { MAX_CV_BYTES, validateCvFile } from '../src/lib/server/cv.ts';
 
 test('keeps current when no image and no remove flag', async () => {
 	assert.deepEqual(await resolveImage(new FormData(), '/x.png'), { path: '/x.png', replaced: null });
@@ -62,4 +63,26 @@ test('rejects unsupported declared type before any fetch', async () => {
 		globalThis.fetch = original;
 	}
 	assert.equal(calls, 0);
+});
+
+test('validateCvFile accepts %PDF- with pdf, x-pdf, or empty MIME and rejects invalid inputs', async () => {
+	const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
+	for (const type of ['application/pdf', 'application/x-pdf', '']) {
+		const out = await validateCvFile(new File([pdfBytes], 'cv.pdf', { type }));
+		assert.equal(out.subarray(0, 5).toString('latin1'), '%PDF-');
+	}
+	await assert.rejects(
+		validateCvFile(new File(['not a pdf'], 'cv.pdf', { type: 'application/pdf' })),
+		/not a valid PDF/
+	);
+	await assert.rejects(
+		validateCvFile(new File([pdfBytes], 'cv.txt', { type: 'text/plain' })),
+		/CV must be a PDF/
+	);
+	const big = new Uint8Array(MAX_CV_BYTES + 1);
+	big.set(pdfBytes);
+	await assert.rejects(
+		validateCvFile(new File([big], 'big.pdf', { type: 'application/pdf' })),
+		/4 MB or smaller/
+	);
 });

@@ -17,7 +17,7 @@ export const LIMITS = {
 		imagePath: 500
 	},
 	post: { title: 200, slug: 200, excerpt: 300, body: 200000, coverImage: 500 },
-	chapter: { kicker: 40, big: 160, body: 600 },
+	chapter: { kicker: 40, big: 160, body: 600, item: 180, items: 8 },
 	settings: { email: 254, url: 300, availability: 80 },
 	message: { name: 80, email: 254, body: 2000 }
 } as const;
@@ -67,6 +67,14 @@ export function splitStack(raw: FormDataEntryValue | null): string[] {
 		.filter((s) => s.length > 0);
 }
 
+export function splitLines(raw: FormDataEntryValue | null): string[] {
+	if (typeof raw !== 'string') return [];
+	return raw
+		.split('\n')
+		.map((s) => s.trim())
+		.filter((s) => s.length > 0);
+}
+
 /**
  * Shape raw FormData into an object ready for projectSchema.safeParse:
  * splits `stack`, coerces the `featured` checkbox ('on'/absent) to boolean, and
@@ -110,6 +118,7 @@ export function projectFormValues(form: FormData) {
 		impact: String(form.get('impact') ?? ''),
 		problem: String(form.get('problem') ?? ''),
 		result: String(form.get('result') ?? ''),
+		body: String(form.get('body') ?? ''),
 		featured: form.get('featured') === 'on' || form.get('featured') === 'true',
 		rank: String(form.get('rank') ?? '0')
 	};
@@ -174,6 +183,7 @@ export function postFormValues(form: FormData) {
 		title: String(form.get('title') ?? ''),
 		slug: String(form.get('slug') ?? ''),
 		excerpt: String(form.get('excerpt') ?? ''),
+		body: String(form.get('body') ?? ''),
 		published: form.get('published') === 'on' || form.get('published') === 'true'
 	};
 }
@@ -182,7 +192,8 @@ export const chapterSchema = z.object({
 	kicker: z.string().trim().min(1, 'Required').max(LIMITS.chapter.kicker, 'Max 40 characters'),
 	big: z.string().trim().min(1, 'Required').max(LIMITS.chapter.big, 'Max 160 characters'),
 	body: z.string().trim().min(1, 'Required').max(LIMITS.chapter.body, 'Max 600 characters'),
-	variant: z.enum(['text', 'now', 'next'])
+	variant: z.enum(['text', 'interests', 'now', 'next']),
+	items: z.array(z.string().trim().min(1).max(LIMITS.chapter.item)).max(LIMITS.chapter.items).default([])
 });
 
 export const httpsUrl = z
