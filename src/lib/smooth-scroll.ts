@@ -65,13 +65,21 @@ export function lockScroll(on: boolean) {
 	else current?.start();
 }
 
+export function resetScroll() {
+	if (current) {
+		current.scrollTo(0, { immediate: true, force: true });
+	} else {
+		window.scrollTo(0, 0);
+	}
+}
+
 export function startSmoothScroll(): () => void {
 	if (motionOff() || matchMedia('(pointer: coarse)').matches) return () => {};
 	let stop = () => {};
 	let dead = false;
 	import('lenis').then(({ default: LenisCtor }) => {
 		if (dead) return;
-		const lenis = new LenisCtor({ autoRaf: false, allowNestedScroll: true });
+		const lenis = new LenisCtor({ autoRaf: false, allowNestedScroll: true, lerp: 0.14 });
 		current = lenis;
 		bindLenis();
 		stop = () => {

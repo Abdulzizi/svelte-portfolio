@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../app.css';
-	import { onNavigate } from '$app/navigation';
+	import { afterNavigate, onNavigate } from '$app/navigation';
 	import Marquee from '$lib/components/Marquee.svelte';
 	import AsciiBackdrop from '$lib/components/AsciiBackdrop.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
@@ -10,7 +10,7 @@
 	import NavProgress from '$lib/components/NavProgress.svelte';
 	import Seo from '$lib/components/Seo.svelte';
 	import { motionPref, motionOff } from '$lib/motion-pref.svelte';
-	import { startSmoothScroll } from '$lib/smooth-scroll';
+	import { resetScroll, startSmoothScroll } from '$lib/smooth-scroll';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 
@@ -23,6 +23,10 @@
 	$effect(() => {
 		if (motionPref.off || isAdmin) return;
 		return startSmoothScroll();
+	});
+
+	afterNavigate((nav) => {
+		if (nav.type !== 'popstate' && !nav.to?.url.hash) resetScroll();
 	});
 
 	onNavigate((navigation) => {

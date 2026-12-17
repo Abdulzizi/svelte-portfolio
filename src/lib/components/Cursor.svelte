@@ -8,6 +8,7 @@
 	let pressed = $state(false);
 	let refract = $state(false);
 	let ring: HTMLDivElement | undefined = $state();
+	let dot: HTMLDivElement | undefined = $state();
 
 	const stops = [255, 193, 155, 136, 129, 128, 127, 120, 101, 63, 1];
 	const gradient = (id: string, horizontal: boolean) =>
@@ -48,29 +49,46 @@
 		let x = 0;
 		let y = 0;
 		let raf = 0;
+		let last = 0;
 		let first = true;
 
-		const frame = () => {
-			x += (tx - x) * 0.2;
-			y += (ty - y) * 0.2;
+		const frame = (now: number) => {
+			const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+			last = now;
+			const k = 1 - Math.exp(-24 * dt);
+			x += (tx - x) * k;
+			y += (ty - y) * k;
 			const dx = tx - x;
 			const dy = ty - y;
-			const s = Math.min(Math.hypot(dx, dy) / 120, 0.35);
+			if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) {
+				x = tx;
+				y = ty;
+				last = 0;
+				el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+				raf = 0;
+				return;
+			}
+			const s = Math.min(Math.hypot(dx, dy) / 160, 0.22);
 			const a = Math.atan2(dy, dx);
-			el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${a}rad) scale(${1 + s}, ${1 - s * 0.6}) rotate(${-a}rad)`;
-			raf = Math.abs(tx - x) < 0.05 && Math.abs(ty - y) < 0.05 ? 0 : requestAnimationFrame(frame);
+			el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${a}rad) scale(${1 + s}, ${1 - s * 0.55}) rotate(${-a}rad)`;
+			raf = requestAnimationFrame(frame);
 		};
 		const start = () => {
-			if (!raf) raf = requestAnimationFrame(frame);
+			if (!raf) {
+				last = 0;
+				raf = requestAnimationFrame(frame);
+			}
 		};
 		const stop = () => {
 			cancelAnimationFrame(raf);
 			raf = 0;
+			last = 0;
 		};
 		const move = (e: PointerEvent) => {
 			if (e.pointerType !== 'mouse') return;
 			tx = e.clientX;
 			ty = e.clientY;
+			if (dot) dot.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
 			if (first) {
 				x = tx;
 				y = ty;
@@ -159,9 +177,34 @@
 			<span class="arc"></span>
 		</span>
 	</div>
+	<div class="dot" class:seen class:hover class:pressed aria-hidden="true" bind:this={dot}></div>
 {/if}
 
 <style>
+	.dot {
+		position: fixed;
+		top: 0;
+		left: 0;
+		z-index: 66;
+		width: 5px;
+		height: 5px;
+		margin: -2.5px 0 0 -2.5px;
+		border-radius: 50%;
+		background: var(--accent);
+		pointer-events: none;
+		opacity: 0;
+		will-change: transform;
+		transition: opacity 0.18s ease;
+	}
+
+	.dot.seen {
+		opacity: 0.9;
+	}
+
+	.dot.seen.hover {
+		opacity: 0.45;
+	}
+
 	.cursor {
 		position: fixed;
 		top: 0;
@@ -188,7 +231,7 @@
 		margin: -17px 0 0 -17px;
 		border-radius: 50%;
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-		transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+		transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	.glass,
@@ -258,15 +301,15 @@
 	}
 
 	.hover .ring {
-		transform: scale(1.7);
+		transform: scale(1.45);
 	}
 
 	.pressed .ring {
-		transform: scale(0.8);
+		transform: scale(0.84);
 	}
 
 	.hover.pressed .ring {
-		transform: scale(1.45);
+		transform: scale(1.25);
 	}
 
 	.hover .glass {

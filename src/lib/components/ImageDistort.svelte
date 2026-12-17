@@ -34,8 +34,8 @@
 			vec2 d = vUv - uMouse;
 			d.x *= uRes.x / uRes.y;
 			float dist = length(d);
-			float wave = sin(dist * 32.0 - uTime * 5.0) * exp(-dist * 3.2);
-			uv += normalize(d + 1e-5) * wave * 0.08 * uStrength;
+			float wave = sin(dist * 20.0 - uTime * 3.8) * exp(-dist * 3.8);
+			uv = clamp(uv + normalize(d + 1e-5) * wave * 0.04 * uStrength, 0.0, 1.0);
 			gl_FragColor = texture2D(tMap, uv);
 		}
 	`;
@@ -100,8 +100,8 @@
 		}
 		const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 1 / 60;
 		lastNow = now;
-		energy *= Math.exp(-2.15 * dt);
-		const k = 1 - Math.exp(-10 * dt);
+		energy *= Math.exp(-2.6 * dt);
+		const k = 1 - Math.exp(-12 * dt);
 		cur[0] += (target[0] - cur[0]) * k;
 		cur[1] += (target[1] - cur[1]) * k;
 		const u = rig.program.uniforms;
@@ -190,7 +190,7 @@
 		const speed = last ? Math.hypot(e.clientX - last[0], e.clientY - last[1]) : 0;
 		last = [e.clientX, e.clientY];
 		if (!rig || dead) return;
-		energy = Math.min(1, Math.max(energy, speed / 20));
+		energy = Math.min(1, Math.max(energy, speed / 28));
 		if (!raf && energy >= 0.01) raf = requestAnimationFrame(frame);
 	}
 
@@ -242,6 +242,6 @@
 <style>
 	.distort { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; }
 	img { display: block; width: 100%; height: 100%; object-fit: cover; }
-	canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+	canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; transition: opacity 0.28s ease; }
 	canvas.on { opacity: 1; }
 </style>

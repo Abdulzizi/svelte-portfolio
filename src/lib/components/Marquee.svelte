@@ -10,6 +10,7 @@
 	let bar = $state<HTMLElement>();
 	let track = $state<HTMLElement>();
 	let count = $state(1);
+	let lastSize = 0;
 
 	const text = $derived(
 		` ${[...TAGLINE, `${ticker.time} JAKARTA`, ...(ticker.post ? [`NEW: ${ticker.post}`] : []), ...(ticker.github ? [ticker.github] : [])].join(' · ')} · `
@@ -42,9 +43,13 @@
 			const size = item ? (axis === 'x' ? item.width : item.height) : 0;
 			if (size === 0) return;
 			const container = axis === 'x' ? bounds.width : bounds.height;
-			count = Math.ceil(container / size) + 2;
-			t.style.setProperty('--marquee-dist', `-${size}px`);
-			t.style.setProperty('--marquee-dur', `${size / SPEED}s`);
+			const nextCount = Math.ceil(container / size) + 2;
+			if (lastSize === 0 || Math.abs(size - lastSize) > 2 || nextCount !== count) {
+				lastSize = size;
+				count = nextCount;
+				t.style.setProperty('--marquee-dist', `-${size}px`);
+				t.style.setProperty('--marquee-dur', `${size / SPEED}s`);
+			}
 		}
 
 		const ro = new ResizeObserver(measure);
@@ -74,16 +79,17 @@
 
 <style>
 	@keyframes marquee-x {
-		from { transform: translateX(0); }
-		to { transform: translateX(var(--marquee-dist)); }
+		from { transform: translate3d(0, 0, 0); }
+		to { transform: translate3d(var(--marquee-dist), 0, 0); }
 	}
 	@keyframes marquee-y {
-		from { transform: translateY(0); }
-		to { transform: translateY(var(--marquee-dist)); }
+		from { transform: translate3d(0, 0, 0); }
+		to { transform: translate3d(0, var(--marquee-dist), 0); }
 	}
 	.track {
 		display: flex;
 		color: var(--ink-dim);
+		will-change: transform;
 		animation: marquee-x var(--marquee-dur, 10s) linear infinite;
 	}
 	div:hover > .track {

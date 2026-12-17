@@ -30,19 +30,19 @@
 
 <style>
 	.grid-wrap { display: flex; flex-wrap: wrap; }
-	.grid-section { min-width: 0; flex: 1 1 50%; transition: flex 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, background-color 0.35s ease; min-height: 50vh; }
+	.grid-section { min-width: 0; flex: 1 1 50%; transition: flex 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, background-color 0.28s ease; min-height: 50vh; }
 	/* Entrance: staggered rise+fade on load. transform/opacity only, --d per panel. */
 	.grid-section { animation: panel-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--d, 0ms); }
-	.grid-wrap:has(.grid-section:focus-visible) .grid-section:not(:focus-visible) { flex: 0.7 1 35%; opacity: 0.7; }
-	.grid-section:focus-visible { flex: 1.6 1 60%; z-index: 5; background-color: var(--surface); outline: 2px solid var(--accent); outline-offset: -4px; }
-	.grid-title { font-size: clamp(2.25rem, 6vw, 5rem); line-height: 1; text-transform: uppercase; font-weight: 500; transition: color 0.35s ease; position: relative; }
+	.grid-wrap:has(.grid-section:focus-visible) .grid-section:not(:focus-visible) { flex: 0.85 1 42%; opacity: 0.68; }
+	.grid-section:focus-visible { flex: 1.28 1 56%; z-index: 5; background-color: var(--surface); outline: 2px solid var(--accent); outline-offset: -4px; }
+	.grid-title { font-size: clamp(2.25rem, 6vw, 5rem); line-height: 1; text-transform: uppercase; font-weight: 500; transition: color 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); position: relative; }
 	/* Signature detail: accent underline grows from the left on hover/focus. */
 	.grid-title::after {
 		content: ""; position: absolute; left: 0; bottom: -0.15em; height: 2px; width: 100%;
 		background: var(--accent); transform: scaleX(0); transform-origin: left;
 		transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 	}
-	.grid-section:focus-visible .grid-title { color: var(--accent); font-weight: 700; }
+	.grid-section:focus-visible .grid-title { color: var(--accent); font-weight: 700; transform: translate3d(0, -3px, 0); }
 	.grid-section:focus-visible .grid-title::after { transform: scaleX(1); }
 
 	:global(html[data-motion="off"]) .grid-title { font-weight: 700; }
@@ -54,9 +54,9 @@
 	}
 
 	@media (hover: hover) and (pointer: fine) {
-		.grid-wrap:has(.grid-section:hover) .grid-section:not(:hover) { flex: 0.7 1 35%; opacity: 0.7; }
-		.grid-section:hover { flex: 1.6 1 60%; z-index: 5; background-color: var(--surface); }
-		.grid-section:hover .grid-title { color: var(--accent); font-weight: 700; }
+		.grid-wrap:has(.grid-section:hover) .grid-section:not(:hover) { flex: 0.85 1 42%; opacity: 0.68; }
+		.grid-section:hover { flex: 1.28 1 56%; z-index: 5; background-color: var(--surface); }
+		.grid-section:hover .grid-title { color: var(--accent); font-weight: 700; transform: translate3d(0, -3px, 0); }
 		.grid-section:hover .grid-title::after { transform: scaleX(1); }
 	}
 

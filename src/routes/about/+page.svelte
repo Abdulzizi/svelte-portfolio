@@ -47,9 +47,15 @@
 						scrollTrigger: {
 							trigger: el,
 							start: 'top top',
-							end: () => `+=${Math.round(innerHeight * 0.7)}`,
+							end: () => `+=${Math.round(innerHeight * 0.55)}`,
 							pin: true,
-							scrub: 0.5,
+							scrub: 0.35,
+							snap: {
+								snapTo: [0, 1],
+								duration: { min: 0.18, max: 0.4 },
+								delay: 0.08,
+								ease: 'power2.out'
+							},
 							invalidateOnRefresh: true,
 							onToggle: (self) => {
 								if (self.isActive) {
@@ -60,9 +66,9 @@
 						}
 					});
 					if (i > 0)
-						tl.from(el.querySelector('.big'), { opacity: 0, y: 48, duration: 1 })
-							.from(el.querySelector('.after'), { opacity: 0, y: 24, duration: 1 });
-					tl.to({}, { duration: 0.4 });
+						tl.from(el.querySelector('.big'), { opacity: 0, y: 28, duration: 0.45 })
+							.from(el.querySelector('.after'), { opacity: 0, y: 16, duration: 0.45 }, '-=0.25');
+					tl.to({}, { duration: 0.55 });
 					triggers.push(tl.scrollTrigger as { start: number });
 				});
 				ScrollTrigger.create({

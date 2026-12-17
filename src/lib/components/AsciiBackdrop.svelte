@@ -32,7 +32,7 @@
 		};
 		const read = () => {
 			const now = performance.now();
-			if (dirty && now - last >= 100) {
+			if (dirty && now - last >= 250) {
 				dirty = false;
 				last = now;
 				sx = scrollX;

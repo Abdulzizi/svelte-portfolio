@@ -10,8 +10,8 @@
 	const LOGO_ASPECT = 592 / 568;
 	const CELL = 4;
 	const CHAR_ASPECT = 0.55;
-	const MAX_PARTS = 5000;
-	const LOGO_MAX_PARTS = 2200;
+	const MAX_PARTS = 2200;
+	const LOGO_MAX_PARTS = 1000;
 	const LOGO_BLEED = 0.85;
 	const ORB_CX = 480 / 592;
 	const ORB_CY = 112 / 568;
@@ -195,6 +195,13 @@
 		let gsap: NonNullable<Awaited<ReturnType<typeof loadGsap>>>['gsap'] | undefined;
 		let tls: ReturnType<NonNullable<typeof gsap>['to']>[] = [];
 		let entered = false;
+		let boxRect: DOMRect | null = null;
+		let logoRect: DOMRect | null = null;
+
+		const updateRects = () => {
+			boxRect = box?.getBoundingClientRect() ?? null;
+			logoRect = logoBox?.getBoundingClientRect() ?? null;
+		};
 
 		const assemble = (
 			targetCanvas: HTMLCanvasElement,
@@ -311,7 +318,7 @@
 			};
 			targetGlow.style.opacity = '0';
 			draw();
-			return gs.to(state, { p: 1, duration: 2, delay, ease: 'none', onUpdate: draw, onComplete: done });
+			return gs.to(state, { p: 1, duration: 1.35, delay, ease: 'none', onUpdate: draw, onComplete: done });
 		};
 
 		const hideReveal = () => {
@@ -321,8 +328,8 @@
 			logoBox.style.setProperty('--my', '-9999px');
 		};
 
-		const setReveal = (el: HTMLElement, x: number, y: number) => {
-			const r = el.getBoundingClientRect();
+		const setReveal = (el: HTMLElement, r: DOMRect | null, x: number, y: number) => {
+			if (!r) return;
 			const near = x > r.left - 300 && x < r.right + 300 && y > r.top - 300 && y < r.bottom + 300;
 			if (!near) {
 				el.style.setProperty('--mx', '-9999px');
@@ -339,8 +346,8 @@
 			if (raf) return;
 			raf = requestAnimationFrame(() => {
 				raf = 0;
-				setReveal(box, px, py);
-				setReveal(logoBox, px, py);
+				setReveal(box, boxRect, px, py);
+				setReveal(logoBox, logoRect, px, py);
 			});
 		};
 
@@ -452,6 +459,7 @@
 				}
 
 				ready = true;
+				updateRects();
 				if (still) {
 					backdrop.style.opacity = '1';
 					entered = true;
@@ -519,6 +527,7 @@
 					attributeFilter: ['data-theme', 'data-motion']
 				});
 				ro = new ResizeObserver(() => {
+					updateRects();
 					const h = Math.round(stage.clientHeight);
 					if (!h || !lastH || h === lastH) return;
 					clearTimeout(resizeTimer);
@@ -527,6 +536,7 @@
 					}, 180);
 				});
 				ro.observe(stage);
+				window.addEventListener('resize', updateRects, { passive: true });
 			})
 			.catch(() => {
 				canvas.style.display = 'none';
@@ -538,6 +548,7 @@
 			mo?.disconnect();
 			ro?.disconnect();
 			clearTimeout(resizeTimer);
+			window.removeEventListener('resize', updateRects);
 			window.removeEventListener('pointermove', move);
 			cancelAnimationFrame(raf);
 			if (typeof cancelIdleCallback === 'function') cancelIdleCallback(idle);

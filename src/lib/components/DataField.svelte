@@ -160,10 +160,10 @@
 			const dt = Math.min(0.05, (t - last) / 1000 || 0);
 			last = t;
 			time += dt;
-			form += (1 - form) * Math.min(1, dt * 0.8);
-			dens += (densTarget - dens) * Math.min(1, dt * 2);
-			mouse[0] += (target[0] - mouse[0]) * Math.min(1, dt * 6);
-			mouse[1] += (target[1] - mouse[1]) * Math.min(1, dt * 6);
+			form += (1 - form) * (1 - Math.exp(-0.8 * dt));
+			dens += (densTarget - dens) * (1 - Math.exp(-2 * dt));
+			mouse[0] += (target[0] - mouse[0]) * (1 - Math.exp(-6 * dt));
+			mouse[1] += (target[1] - mouse[1]) * (1 - Math.exp(-6 * dt));
 			render();
 			schedule();
 		}
